@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff">
+  <title>Dashboard | FundFinder</title>
+  <link rel="stylesheet" href="dashboard.css">
+  <script src="dashboard.js" defer></script>
+</head>
+<body>
+  <div class="app-shell" id="shell" hidden>
+    <aside class="sidebar" id="sidebar" aria-label="Dashboard navigation">
+      <a class="brand" id="brand" href="#/" aria-label="FundFinder home">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19V5h14M5 11h9"/><path d="m12 17 3 3 6-7"/></svg></span>
+        <span>Fund<span class="brand-accent">Finder</span><small>FUNDING MADE ACCESSIBLE</small></span>
+      </a>
+      <div class="workspace"><span class="workspace-dot"></span><span id="role-label">Workspace</span></div>
+      <p class="nav-caption">WORKSPACE</p>
+      <nav id="navigation" aria-label="Workspace pages"></nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-account"><span class="avatar" id="sidebar-avatar" aria-hidden="true">U</span><div class="account-text"><strong id="sidebar-name">Account</strong><span id="sidebar-email"></span></div></div>
+        <button id="logout" class="logout" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5m5 5H3m11-9h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5"/></svg>Sign out</button>
+      </div>
+    </aside>
+    <button class="scrim" id="scrim" type="button" aria-label="Close navigation" tabindex="-1"></button>
+    <div class="workspace-main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-button" id="menu-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Open navigation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+          <div class="breadcrumb"><span class="breadcrumb-home">Workspace</span><span class="breadcrumb-slash" aria-hidden="true">/</span><strong id="page-title">Dashboard</strong></div>
+        </div>
+        <div class="topbar-right"><span class="role-pill" id="role-pill"></span><span class="avatar top-avatar" id="top-avatar" aria-hidden="true">U</span></div>
+      </header>
+      <div class="page-container" id="page-container">
+        <div id="loading" class="loading" role="status">Loading workspace…</div>
+        <iframe id="page-frame" title="FundFinder workspace content"></iframe>
+      </div>
+    </div>
+  </div>
+  <noscript>Enable JavaScript to open your FundFinder dashboard.</noscript>
+</body>
+</html>

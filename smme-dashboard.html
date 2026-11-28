@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <script src="dashboard-embed.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SMME Dashboard — FundFinder</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#fff3e0', 100: '#ffe0b2', 200: '#ffcc80', 300: '#ffb74d',
+              400: '#ffa726', 500: '#ff6d00', 600: '#e65100', 700: '#bf360c',
+              800: '#9a3412', 900: '#7c2d12',
+            },
+            slate: { 850: '#151e32', 900: '#0f172a', 950: '#090d16' }
+          },
+          boxShadow: {
+            'glass': '0 4px 30px rgba(15, 23, 42, 0.05)',
+            'elevated': '0 20px 40px -15px rgba(15, 23, 42, 0.09)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #f8fafc; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 font-sans antialiased selection:bg-brand-600 selection:text-white min-h-screen flex flex-col">
+
+  <!-- Sticky Header -->
+  <header class="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-glass">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex justify-between items-center h-20">
+
+        <!-- Logo -->
+        <a href="smme-dashboard.html" class="flex items-center gap-2.5 group">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-brand-500 flex items-center justify-center text-white shadow-md shadow-brand-600/25 group-hover:scale-105 transition-transform">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+            </svg>
+          </div>
+          <div class="flex flex-col">
+            <div class="flex items-center gap-1.5">
+              <span class="font-display font-extrabold text-xl tracking-tight text-slate-900">FundFinder</span>
+              <span class="w-2 h-2 rounded-full bg-brand-600"></span>
+            </div>
+            <span class="text-[10px] uppercase tracking-widest font-bold text-brand-600 -mt-1">SMME Portal</span>
+          </div>
+        </a>
+
+        <!-- Desktop Nav -->
+        <nav class="hidden lg:flex items-center gap-7">
+          <a href="smme-dashboard.html" class="text-sm font-semibold text-brand-600 relative pb-1">
+            Dashboard
+            <span class="absolute bottom-0 left-0 right-0 h-0.5 bg-brand-600 rounded-full"></span>
+          </a>
+          <a href="smme-profile.html" class="text-sm font-medium text-slate-600 hover:text-brand-600 transition-colors">My Profile</a>
+          <a href="smme-funding-opportunities.html" class="text-sm font-medium text-slate-600 hover:text-brand-600 transition-colors">Find Opportunities</a>
+          <a href="smme-applications.html" class="text-sm font-medium text-slate-600 hover:text-brand-600 transition-colors">My Applications</a>
+        </nav>
+
+        <!-- User Menu -->
+        <div class="hidden lg:flex items-center gap-3">
+          <div class="flex items-center gap-2.5 pl-3 pr-4 py-1.5 rounded-xl bg-slate-50 border border-slate-200">
+            <div id="user-avatar" class="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-600 to-brand-500 text-white flex items-center justify-center font-bold text-sm shadow-sm">S</div>
+            <div class="flex flex-col">
+              <div id="user-name" class="text-xs font-semibold text-slate-900 leading-tight">SMME User</div>
+              <div class="text-[10px] text-slate-500">SMME account</div>
+            </div>
+          </div>
+          <button onclick="logout()" class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-sm font-semibold transition-colors flex items-center gap-2">
+            <i class="fas fa-sign-out-alt text-xs"></i>
+            <span>Logout</span>
+          </button>
+        </div>
+
+        <!-- Mobile Hamburger -->
+        <div class="lg:hidden flex items-center">
+          <button id="mobile-menu-btn" aria-label="Toggle Menu" class="p-2.5 rounded-xl text-slate-700 hover:bg-slate-100 transition-colors">
+            <i class="fas fa-bars text-xl" id="mobile-menu-icon"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Drawer -->
+    <div id="mobile-menu" class="hidden lg:hidden bg-white border-b border-slate-200 px-4 pt-2 pb-6 space-y-2 shadow-xl">
+      <a href="smme-dashboard.html" class="block px-3 py-2.5 rounded-xl text-base font-semibold text-brand-600 bg-brand-50">Dashboard</a>
+      <a href="smme-profile.html" class="block px-3 py-2.5 rounded-xl text-base font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-600">My Profile</a>
+      <a href="smme-funding-opportunities.html" class="block px-3 py-2.5 rounded-xl text-base font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-600">Find Opportunities</a>
+      <a href="smme-applications.html" class="block px-3 py-2.5 rounded-xl text-base font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-600">My Applications</a>
+      <div class="pt-3 border-t border-slate-100 flex flex-col gap-2.5">
+        <div class="flex items-center gap-2.5 px-3 py-2">
+          <div id="user-avatar-mobile" class="w-9 h-9 rounded-lg bg-gradient-to-br from-brand-600 to-brand-500 text-white flex items-center justify-center font-bold text-sm">S</div>
+          <div class="flex flex-col">
+            <div id="user-name-mobile" class="text-sm font-semibold text-slate-900 leading-tight">SMME User</div>
+            <div class="text-[10px] text-slate-500">SMME account</div>
+          </div>
+        </div>
+        <button onclick="logout()" class="w-full py-2.5 text-center text-sm font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
+
+      <!-- Welcome Hero -->
+      <section class="relative overflow-hidden rounded-3xl bg-slate-900 text-white p-8 sm:p-12 border border-slate-800 shadow-elevated">
+        <div class="relative z-10">
+          <h1 class="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl leading-tight mb-4 max-w-2xl">
+            Welcome to your <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-400 to-brand-300">funding journey</span>.
+          </h1>
+          <p class="text-slate-300 text-base sm:text-lg max-w-2xl mb-8 leading-relaxed">
+            Unlock your business potential with access to R50M+ in funding opportunities. Connect with investors who believe in your vision.
+          </p>
+
+          <!-- Stats Grid -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div class="bg-white/5 border border-white/10 backdrop-blur-sm rounded-2xl p-5">
+              <div class="w-10 h-10 rounded-xl bg-brand-600/20 border border-brand-500/30 flex items-center justify-center mb-3">
+                <i class="fas fa-bullseye text-brand-400"></i>
+              </div>
+              <div class="font-display font-extrabold text-2xl sm:text-3xl text-white" data-stat="85" data-suffix="%">85%</div>
+              <div class="text-xs text-slate-400 mt-0.5">Success Rate</div>
+            </div>
+            <div class="bg-white/5 border border-white/10 backdrop-blur-sm rounded-2xl p-5">
+              <div class="w-10 h-10 rounded-xl bg-brand-600/20 border border-brand-500/30 flex items-center justify-center mb-3">
+                <i class="fas fa-users text-brand-400"></i>
+              </div>
+              <div class="font-display font-extrabold text-2xl sm:text-3xl text-white" data-stat="500" data-suffix="+">500+</div>
+              <div class="text-xs text-slate-400 mt-0.5">Active Investors</div>
+            </div>
+            <div class="bg-white/5 border border-white/10 backdrop-blur-sm rounded-2xl p-5">
+              <div class="w-10 h-10 rounded-xl bg-brand-600/20 border border-brand-500/30 flex items-center justify-center mb-3">
+                <i class="fas fa-rocket text-brand-400"></i>
+              </div>
+              <div class="font-display font-extrabold text-2xl sm:text-3xl text-white">R50M+</div>
+              <div class="text-xs text-slate-400 mt-0.5">Funding Deployed</div>
+            </div>
+            <div class="bg-white/5 border border-white/10 backdrop-blur-sm rounded-2xl p-5">
+              <div class="w-10 h-10 rounded-xl bg-brand-600/20 border border-brand-500/30 flex items-center justify-center mb-3">
+                <i class="fas fa-clock text-brand-400"></i>
+              </div>
+              <div class="font-display font-extrabold text-2xl sm:text-3xl text-white" data-stat="24" data-suffix="h">24h</div>
+              <div class="text-xs text-slate-400 mt-0.5">Average Response</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Quick Actions -->
+      <section>
+        <div class="mb-6">
+          <h2 class="font-display font-extrabold text-2xl text-slate-900">Quick actions</h2>
+          <p class="text-sm text-slate-600 mt-1">Everything you need to move your funding journey forward.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div class="group bg-slate-200/60 backdrop-blur-sm rounded-2xl border border-slate-300/60 shadow-sm hover:shadow-elevated hover:border-brand-400 transition-all p-7 flex flex-col">
+            <div class="w-12 h-12 rounded-xl bg-brand-600 text-white flex items-center justify-center text-xl shadow-sm mb-5">
+              <i class="fas fa-user-edit"></i>
+            </div>
+            <h3 class="font-display font-bold text-lg text-slate-900 mb-2">Complete your profile</h3>
+            <p class="text-sm text-slate-700 leading-relaxed flex-grow mb-6">Finish setting up your business profile to unlock personalized funding matches and increase your chances of approval.</p>
+            <button onclick="goToProfile()" class="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-semibold text-sm shadow-md shadow-brand-600/20 transition-all flex items-center justify-center gap-2">
+              <i class="fas fa-arrow-right text-xs"></i>
+              Update Profile
+            </button>
+          </div>
+
+          <div class="group bg-slate-200/60 backdrop-blur-sm rounded-2xl border border-slate-300/60 shadow-sm hover:shadow-elevated hover:border-brand-400 transition-all p-7 flex flex-col">
+            <div class="w-12 h-12 rounded-xl bg-brand-600 text-white flex items-center justify-center text-xl shadow-sm mb-5">
+              <i class="fas fa-search-dollar"></i>
+            </div>
+            <h3 class="font-display font-bold text-lg text-slate-900 mb-2">Find funding</h3>
+            <p class="text-sm text-slate-700 leading-relaxed flex-grow mb-6">Discover funding opportunities perfectly matched to your business using our AI-powered matching system.</p>
+            <button onclick="findFunding()" class="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-semibold text-sm shadow-md shadow-brand-600/20 transition-all flex items-center justify-center gap-2">
+              <i class="fas fa-arrow-right text-xs"></i>
+              Explore Opportunities
+            </button>
+          </div>
+
+          <div class="group bg-slate-200/60 backdrop-blur-sm rounded-2xl border border-slate-300/60 shadow-sm hover:shadow-elevated hover:border-brand-400 transition-all p-7 flex flex-col">
+            <div class="w-12 h-12 rounded-xl bg-brand-600 text-white flex items-center justify-center text-xl shadow-sm mb-5">
+              <i class="fas fa-file-alt"></i>
+            </div>
+            <h3 class="font-display font-bold text-lg text-slate-900 mb-2">Track applications</h3>
+            <p class="text-sm text-slate-700 leading-relaxed flex-grow mb-6">Monitor your funding applications, check status updates, and manage your submissions in one place.</p>
+            <button onclick="viewApplications()" class="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-semibold text-sm shadow-md shadow-brand-600/20 transition-all flex items-center justify-center gap-2">
+              <i class="fas fa-arrow-right text-xs"></i>
+              View Applications
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pricing Section -->
+      <section class="bg-slate-200/60 backdrop-blur-sm rounded-2xl border border-slate-300/60 shadow-sm p-6 sm:p-10">
+        <div class="text-center max-w-2xl mx-auto mb-10">
+          <span class="text-xs font-bold uppercase tracking-widest text-brand-700">Plans &amp; Pricing</span>
+          <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-slate-900 mt-2 mb-3">Unlock premium features</h2>
+          <p class="text-sm sm:text-base text-slate-700">Choose the plan that matches your funding ambitions. Cancel anytime.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5 lg:gap-6">
+
+          <!-- Starter -->
+          <div class="rounded-2xl bg-white/70 border border-slate-300/60 p-7 flex flex-col relative">
+            <div class="font-display font-bold text-lg text-slate-900 mb-1">Starter</div>
+            <div class="font-display font-extrabold text-3xl text-slate-900 mb-5">
+              R0<span class="text-sm font-medium text-slate-500">/month</span>
+            </div>
+            <ul class="space-y-3 text-sm text-slate-700 flex-grow mb-6">
+              <li class="flex items-start gap-2"><i class="fas fa-check text-emerald-600 text-xs mt-1"></i><span>Basic investor matching</span></li>
+              <li class="flex items-start gap-2"><i class="fas fa-check text-emerald-600 text-xs mt-1"></i><span>5 funding applications/month</span></li>
+              <li class="flex items-start gap-2"><i class="fas fa-check text-emerald-600 text-xs mt-1"></i><span>Standard profile listing</span></li>
+              <li class="flex items-start gap-2"><i class="fas fa-check text-emerald-600 text-xs mt-1"></i><span>Email support</span></li>
+              <li class="flex items-start gap-2 text-slate-400"><i class="fas fa-times text-slate-400 text-xs mt-1"></i><span>Premium investor access</span></li>
+              <li class="flex items-start gap-2 text-slate-400"><i class="fas fa-times text-slate-400 text-xs mt-1"></i><span>Advanced analytics</span></li>
+              <li class="flex items-start gap-2 text-slate-400"><i class="fas fa-times text-slate-400 text-xs mt-1"></i><span>Priority application review</span></li>
+            </ul>
+            <button class="w-full py-3 rounded-xl bg-white/80 text-slate-700 border-2 border-slate-300 font-semibold text-sm transition-all cursor-default flex items-center justify-center gap-2">
+              <i class="fas fa-check text-emerald-600 text-xs"></i>
+              Current Plan
+            </button>
+          </div>
+
+          <!-- Growth Pro -->
+          <div class="rounded-2xl bg-gradient-to-b from-brand-600 to-brand-700 text-white p-7 flex flex-col relative shadow-elevated ring-2 ring-brand-500/30 md:scale-[1.03]">
+            <div class="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-slate-900 text-brand-300 text-[10px] font-bold uppercase tracking-wider border border-brand-500/50 shadow">
+              <i class="fas fa-star mr-1"></i>Most Popular
+            </div>
+            <div class="font-display font-bold text-lg text-white mb-1">Growth Pro</div>
+            <div class="font-display font-extrabold text-3xl text-white mb-5">
+              R499<span class="text-sm font-medium text-brand-100">/month</span>
+            </div>
+            <ul class="space-y-3 text-sm text-brand-50 flex-grow mb-6">
+              <li class="flex items-start gap-2"><i class="fas fa-check text-brand-200 text-xs mt-1"></i><span>Advanced AI matching</span></li>
+              <li class="flex items-start gap-2"><i class="fas fa-check text-brand-200 text-xs mt-1"></i><span>Unlimited applications</span></li>
+              <li class="flex items-start gap-2"><i class="fas fa-check text-brand-200 text-xs mt-1"></i><span>Premium profile featuring</span></li>
+              <li class="flex items-start gap-2"><i class="fas fa-check text-brand-200 text-xs mt-1"></i><span>Priority support 24/7</span></li>
+              <li class="flex items-start gap-2"><i class="fas fa-check text-brand-200 text-xs mt-1"></i><span>Exclusive investor network</span></li>
+              <li class="flex items-start gap-2"><i class="fas fa-check text-brand-200 text-xs mt-1"></i><span>Detailed analytics dashboard</span></li>
+              <li class="flex items-start gap-2"><i class="fas fa-check text-brand-200 text-xs mt-1"></i><span>Personal funding advisor</span></li>
+            </ul>
+            <button onclick="upgradeToPremium()" class="w-full py-3 rounded-xl bg-white text-brand-700 font-semibold text-sm shadow-md hover:bg-brand-50 transition-all flex items-center justify-center gap-2">
+              <i class="fas fa-bolt text-xs"></i>
+              Upgrade to Pro
+            </button>
+          </div>
+
+          <!-- Enterprise -->
+          <div class="rounded-2xl bg-white/70 border border-slate-300/60 p-7 flex flex-col">
+            <div class="font-display font-bold text-lg text-slate-900 mb-1">Enterprise</div>
+            <div class="font-display font-extrabold text-3xl text-slate-900 mb-5">Custom</div>
+            <ul class="space-y-3 text-sm text-slate-700 flex-grow mb-6">
+              <li class="flex items-start gap-2"><i class="fas fa-check text-emerald-600 text-xs mt-1"></i><span>Everything in Growth Pro</span></li>
+              <li class="flex items-start gap-2"><i class="fas fa-check text-emerald-600 text-xs mt-1"></i><span>Custom investor introductions</span></li>
+              <li class="flex items-start gap-2"><i class="fas fa-check text-emerald-600 text-xs mt-1"></i><span>White-glove onboarding</span></li>
+              <li class="flex items-start gap-2"><i class="fas fa-check text-emerald-600 text-xs mt-1"></i><span>Dedicated success team</span></li>
+              <li class="flex items-start gap-2"><i class="fas fa-check text-emerald-600 text-xs mt-1"></i><span>API access</span></li>
+              <li class="flex items-start gap-2"><i class="fas fa-check text-emerald-600 text-xs mt-1"></i><span>Custom reporting</span></li>
+              <li class="flex items-start gap-2"><i class="fas fa-check text-emerald-600 text-xs mt-1"></i><span>Strategic advisory</span></li>
+            </ul>
+            <button onclick="contactSales()" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm transition-all flex items-center justify-center gap-2">
+              <i class="fas fa-headset text-xs"></i>
+              Contact Sales
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+    // ============================================================
+    // ⚠️ BACKEND CONTRACT — localStorage key + role guard preserved
+    // ============================================================
+    document.addEventListener("DOMContentLoaded", function () {
+      const userData = JSON.parse(localStorage.getItem("fundfinder_user"));
+
+      if (!userData || userData.role !== "SMME") {
+        window.location.href = "index.html";
+        return;
+      }
+
+      const username = userData.email.split("@")[0];
+      const initial = userData.email.charAt(0).toUpperCase();
+
+      document.getElementById("user-name").textContent = username;
+      document.getElementById("user-avatar").textContent = initial;
+
+      const userMobile = document.getElementById("user-name-mobile");
+      const avatarMobile = document.getElementById("user-avatar-mobile");
+      if (userMobile) userMobile.textContent = username;
+      if (avatarMobile) avatarMobile.textContent = initial;
+
+      animateStats();
+    });
+
+    function animateStats() {
+      document.querySelectorAll("[data-stat]").forEach((el) => {
+        const target = parseInt(el.getAttribute("data-stat"), 10);
+        const suffix = el.getAttribute("data-suffix") || "";
+        if (isNaN(target)) return;
+
+        let current = 0;
+        const duration = 900;
+        const start = performance.now();
+
+        function tick(now) {
+          const progress = Math.min((now - start) / duration, 1);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          current = Math.round(target * eased);
+          el.textContent = current + suffix;
+          if (progress < 1) requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      });
+    }
+
+    // ---------- Navigation (unchanged targets) ----------
+    function goToProfile() { window.location.href = "smme-profile.html"; }
+    function findFunding() { window.location.href = "smme-funding-opportunities.html"; }
+    function viewApplications() { window.location.href = "smme-applications.html"; }
+
+    function upgradeToPremium() {
+      alert("🚀 Welcome to Growth Pro! Enjoy your 14-day free trial. You will be redirected to our secure payment gateway.");
+    }
+
+    function contactSales() {
+      alert("📞 Our sales team will contact you within 24 hours to discuss enterprise solutions.");
+    }
+
+    function logout() {
+      localStorage.removeItem("fundfinder_user");
+      window.location.href = "index.html";
+    }
+
+    // ---------- Mobile menu ----------
+    const mobileMenuBtn = document.getElementById("mobile-menu-btn");
+    const mobileMenu = document.getElementById("mobile-menu");
+    const mobileMenuIcon = document.getElementById("mobile-menu-icon");
+
+    if (mobileMenuBtn) {
+      mobileMenuBtn.addEventListener("click", () => {
+        const hidden = mobileMenu.classList.contains("hidden");
+        if (hidden) {
+          mobileMenu.classList.remove("hidden");
+          mobileMenuIcon.classList.remove("fa-bars");
+          mobileMenuIcon.classList.add("fa-times");
+        } else {
+          mobileMenu.classList.add("hidden");
+          mobileMenuIcon.classList.remove("fa-times");
+          mobileMenuIcon.classList.add("fa-bars");
+        }
+      });
+    }
+  </script>
+</body>
+</html>

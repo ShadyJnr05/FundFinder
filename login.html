@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FundFinder — Login / Sign Up</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#fff3e0', 100: '#ffe0b2', 200: '#ffcc80', 300: '#ffb74d',
+              400: '#ffa726', 500: '#ff6d00', 600: '#e65100', 700: '#bf360c',
+              800: '#9a3412', 900: '#7c2d12',
+            },
+            slate: { 850: '#151e32', 900: '#0f172a', 950: '#090d16' }
+          },
+          boxShadow: {
+            'glass': '0 4px 30px rgba(15, 23, 42, 0.05)',
+            'elevated': '0 20px 40px -15px rgba(15, 23, 42, 0.09)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    .form { display: none; }
+    .form.active { display: block; animation: fadeIn 0.35s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .message { display: none; }
+    .message.success { display: block; }
+    .message.error { display: block; }
+    .loading { display: none; }
+    .loading.active { display: block; }
+    .spinner {
+      border: 3px solid rgba(230, 81, 0, 0.15);
+      border-left-color: #e65100;
+      border-radius: 50%;
+      width: 32px; height: 32px;
+      animation: spin 0.9s linear infinite;
+      margin: 0 auto 0.75rem;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .modal { display: none; }
+    .modal.active { display: flex; }
+    .recovery-step { display: none; }
+    .recovery-step.active { display: block; animation: fadeIn 0.35s ease; }
+    @keyframes modalFadeIn {
+      from { opacity: 0; transform: scale(0.96) translateY(-12px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-active { animation: modalFadeIn 0.25s ease; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased selection:bg-brand-600 selection:text-white min-h-screen flex items-center justify-center p-4 sm:p-6">
+
+  <div class="w-full max-w-6xl bg-white rounded-3xl shadow-elevated border border-slate-200/80 overflow-hidden grid grid-cols-1 lg:grid-cols-2">
+
+    <!-- Welcome / Brand Panel (clean slate, no orange glows) -->
+    <div class="bg-slate-900 text-white p-10 sm:p-12 flex flex-col justify-center">
+      <div>
+        <a href="index.html" class="inline-flex items-center gap-2.5 mb-10 group">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-brand-500 flex items-center justify-center text-white shadow-lg shadow-brand-600/30 group-hover:scale-105 transition-transform">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+            </svg>
+          </div>
+          <div class="flex flex-col">
+            <span class="font-display font-extrabold text-xl tracking-tight text-white">FundFinder</span>
+            <span class="text-[10px] uppercase tracking-widest font-bold text-brand-400 -mt-0.5">Youth &amp; SMME Funding</span>
+          </div>
+        </a>
+
+        <h1 class="font-display font-extrabold text-3xl sm:text-4xl leading-tight mb-5">
+          Find your perfect <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-400 to-brand-300">funding match</span>.
+        </h1>
+        <p class="text-slate-300 text-base leading-relaxed mb-8">
+          Join South African youth and SMMEs using intelligent AI to discover grants, seed capital and growth finance — and track every application in one place.
+        </p>
+
+        <ul class="space-y-3 text-sm">
+          <li class="flex items-center gap-3 text-slate-200">
+            <span class="w-7 h-7 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-brand-400"><i class="fas fa-bolt text-xs"></i></span>
+            AI-powered fund matching
+          </li>
+          <li class="flex items-center gap-3 text-slate-200">
+            <span class="w-7 h-7 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-brand-400"><i class="fas fa-robot text-xs"></i></span>
+            AI motivation &amp; pitch builder
+          </li>
+          <li class="flex items-center gap-3 text-slate-200">
+            <span class="w-7 h-7 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-brand-400"><i class="fas fa-chart-line text-xs"></i></span>
+            Real-time application tracking
+          </li>
+          <li class="flex items-center gap-3 text-slate-200">
+            <span class="w-7 h-7 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-brand-400"><i class="fas fa-shield-halved text-xs"></i></span>
+            POPIA-compliant &amp; zero-fee access
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Auth Panel -->
+    <div class="p-8 sm:p-10 lg:p-12 flex flex-col justify-center bg-white">
+      <div class="w-full max-w-md mx-auto">
+
+        <!-- Tabs -->
+        <div class="flex mb-8 bg-slate-100 rounded-xl p-1">
+          <button type="button" class="tab flex-1 py-2.5 text-sm font-semibold rounded-lg transition-all bg-brand-600 text-white shadow-sm" data-tab="login" id="tab-login">Login</button>
+          <button type="button" class="tab flex-1 py-2.5 text-sm font-semibold rounded-lg transition-all text-slate-600 hover:text-slate-900" data-tab="signup" id="tab-signup">Sign Up</button>
+        </div>
+
+        <!-- Login Form -->
+        <div class="form active" id="login-form">
+          <h2 class="font-display font-extrabold text-2xl text-slate-900 mb-1">Welcome back</h2>
+          <p class="text-sm text-slate-500 mb-6">Sign in to track your funding matches and applications.</p>
+
+          <form id="loginForm" class="space-y-4">
+            <div>
+              <label for="login-email" class="block text-xs font-semibold text-slate-700 mb-1.5">Email address</label>
+              <input type="email" id="login-email" placeholder="you@example.co.za" required
+                class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100 transition" />
+            </div>
+            <div>
+              <label for="login-password" class="block text-xs font-semibold text-slate-700 mb-1.5">Password</label>
+              <input type="password" id="login-password" placeholder="Enter your password" required
+                class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100 transition" />
+            </div>
+            <button type="submit" class="w-full py-3.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-semibold text-sm shadow-md shadow-brand-600/25 transition-all flex items-center justify-center gap-2">
+              <i class="fas fa-arrow-right-to-bracket text-xs"></i>
+              Login to Your Account
+            </button>
+            <div class="text-center pt-2">
+              <a id="forgot-password-link" class="text-xs font-semibold text-brand-600 hover:text-brand-700 cursor-pointer">Forgot your password?</a>
+            </div>
+          </form>
+          <div class="message mt-4 px-4 py-3 rounded-xl text-sm font-medium text-center" id="login-message"></div>
+          <div class="loading mt-4 text-center" id="login-loading">
+            <div class="spinner"></div>
+            <p class="text-xs text-slate-500">Logging you in...</p>
+          </div>
+        </div>
+
+        <!-- Signup Form -->
+        <div class="form" id="signup-form">
+          <h2 class="font-display font-extrabold text-2xl text-slate-900 mb-1">Create your account</h2>
+          <p class="text-sm text-slate-500 mb-6">Start matching with South African funders in minutes.</p>
+
+          <form id="signupForm" class="space-y-4">
+            <div>
+              <label for="signup-email" class="block text-xs font-semibold text-slate-700 mb-1.5">Email address</label>
+              <input type="email" id="signup-email" placeholder="you@example.co.za" required
+                class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100 transition" />
+            </div>
+            <div>
+              <label for="signup-password" class="block text-xs font-semibold text-slate-700 mb-1.5">Password</label>
+              <input type="password" id="signup-password" placeholder="Create a password" required minlength="6"
+                class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100 transition" />
+              <div class="text-[11px] text-slate-400 mt-1">Minimum 6 characters</div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-2">I am a:</label>
+              <div class="grid grid-cols-3 gap-2">
+                <div class="role-option text-center p-3 rounded-xl border-2 border-slate-200 bg-slate-50 cursor-pointer hover:border-brand-400 transition-all" data-role="SMME">
+                  <div class="text-xl mb-1">👨‍💼</div>
+                  <div class="text-xs font-bold text-slate-800">SMME</div>
+                  <div class="text-[10px] text-slate-500">Seeking funds</div>
+                </div>
+                <div class="role-option text-center p-3 rounded-xl border-2 border-slate-200 bg-slate-50 cursor-pointer hover:border-brand-400 transition-all" data-role="FUNDER">
+                  <div class="text-xl mb-1">🏢</div>
+                  <div class="text-xs font-bold text-slate-800">Funder</div>
+                  <div class="text-[10px] text-slate-500">Providing funds</div>
+                </div>
+                <div class="role-option text-center p-3 rounded-xl border-2 border-slate-200 bg-slate-50 cursor-pointer hover:border-brand-400 transition-all" data-role="ADMIN">
+                  <div class="text-xl mb-1">⚙️</div>
+                  <div class="text-xs font-bold text-slate-800">Admin</div>
+                  <div class="text-[10px] text-slate-500">System access</div>
+                </div>
+              </div>
+              <input type="hidden" id="user-role" required />
+            </div>
+            <button type="submit" class="w-full py-3.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-semibold text-sm shadow-md shadow-brand-600/25 transition-all flex items-center justify-center gap-2">
+              <i class="fas fa-user-plus text-xs"></i>
+              Create Account
+            </button>
+          </form>
+          <div class="message mt-4 px-4 py-3 rounded-xl text-sm font-medium text-center" id="signup-message"></div>
+          <div class="loading mt-4 text-center" id="signup-loading">
+            <div class="spinner"></div>
+            <p class="text-xs text-slate-500">Creating your account...</p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Password Recovery Modal -->
+  <div class="modal fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 items-center justify-center p-4" id="password-recovery-modal">
+    <div class="modal-active bg-white rounded-2xl w-full max-w-md p-6 sm:p-8 shadow-2xl border border-slate-200 relative max-h-[90vh] overflow-y-auto">
+      <button type="button" onclick="document.getElementById('cancel-recovery').click()" aria-label="Close" class="absolute top-4 right-4 w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors">
+        <i class="fas fa-times text-sm"></i>
+      </button>
+
+      <div class="mb-5">
+        <h3 class="font-display font-extrabold text-xl text-slate-900 mb-1">Reset your password</h3>
+        <p class="text-xs text-slate-500">Enter your email and create a new password.</p>
+      </div>
+
+      <!-- Step Indicator -->
+      <div class="flex items-center justify-center gap-3 mb-6">
+        <div class="step w-8 h-8 rounded-full bg-brand-600 text-white flex items-center justify-center text-xs font-bold" id="step-1">1</div>
+        <div class="w-8 h-px bg-slate-200"></div>
+        <div class="step w-8 h-8 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-xs font-bold" id="step-2">2</div>
+      </div>
+
+      <!-- Step 1 -->
+      <div class="recovery-step active" id="step-1-form">
+        <form id="email-verification-form" class="space-y-4">
+          <div>
+            <label for="recovery-email" class="block text-xs font-semibold text-slate-700 mb-1.5">Email address</label>
+            <input type="email" id="recovery-email" placeholder="you@example.co.za" required
+              class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100 transition" />
+          </div>
+          <div class="flex gap-2.5 pt-2">
+            <button type="button" class="flex-1 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition" id="cancel-recovery">Cancel</button>
+            <button type="submit" class="flex-1 py-3 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-semibold text-sm shadow-sm transition">Continue</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Step 2 -->
+      <div class="recovery-step" id="step-2-form">
+        <form id="new-password-form" class="space-y-4">
+          <div>
+            <label for="new-password" class="block text-xs font-semibold text-slate-700 mb-1.5">New password</label>
+            <input type="password" id="new-password" placeholder="Enter new password" required minlength="6"
+              class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100 transition" />
+            <div class="text-[11px] text-slate-400 mt-1">Minimum 6 characters</div>
+          </div>
+          <div>
+            <label for="confirm-password" class="block text-xs font-semibold text-slate-700 mb-1.5">Confirm password</label>
+            <input type="password" id="confirm-password" placeholder="Confirm new password" required minlength="6"
+              class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100 transition" />
+          </div>
+          <div class="flex gap-2.5 pt-2">
+            <button type="button" class="flex-1 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition" id="back-to-email">Back</button>
+            <button type="submit" class="flex-1 py-3 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-semibold text-sm shadow-sm transition">Reset Password</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="message mt-4 px-4 py-3 rounded-xl text-sm font-medium text-center" id="recovery-message"></div>
+      <div class="loading mt-4 text-center" id="recovery-loading">
+        <div class="spinner"></div>
+        <p class="text-xs text-slate-500" id="recovery-loading-text">Processing...</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ============================================================
+    // ⚠️ DO NOT CHANGE — SUPABASE CONFIG / BACKEND CONTRACT
+    // ============================================================
+    const SUPABASE_URL = "https://ovvvwbtexnbxzacizokr.supabase.co";
+    const SUPABASE_ANON_KEY =
+      "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im92dnZ3YnRleG5ieHphY2l6b2tyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjM1ODQ5OTEsImV4cCI6MjA3OTE2MDk5MX0.Ii21cw1Iyops8Zo784P-25NKz2m-TCyJ2zWwI4V1kcE";
+
+    const supabaseClient = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_ANON_KEY
+    );
+    // ============================================================
+
+    // DOM elements (IDs unchanged — backend contract)
+    const loginTab = document.querySelector('[data-tab="login"]');
+    const signupTab = document.querySelector('[data-tab="signup"]');
+    const loginForm = document.getElementById("login-form");
+    const signupForm = document.getElementById("signup-form");
+    const loginFormElement = document.getElementById("loginForm");
+    const signupFormElement = document.getElementById("signupForm");
+    const roleOptions = document.querySelectorAll(".role-option");
+    const userRoleInput = document.getElementById("user-role");
+    const loginMessage = document.getElementById("login-message");
+    const signupMessage = document.getElementById("signup-message");
+    const loginLoading = document.getElementById("login-loading");
+    const signupLoading = document.getElementById("signup-loading");
+
+    const forgotPasswordLink = document.getElementById("forgot-password-link");
+    const passwordRecoveryModal = document.getElementById("password-recovery-modal");
+    const cancelRecoveryBtn = document.getElementById("cancel-recovery");
+    const backToEmailBtn = document.getElementById("back-to-email");
+    const recoveryMessage = document.getElementById("recovery-message");
+    const recoveryLoading = document.getElementById("recovery-loading");
+    const recoveryLoadingText = document.getElementById("recovery-loading-text");
+
+    const step1Form = document.getElementById("step-1-form");
+    const step2Form = document.getElementById("step-2-form");
+    const step1Indicator = document.getElementById("step-1");
+    const step2Indicator = document.getElementById("step-2");
+    const emailVerificationForm = document.getElementById("email-verification-form");
+    const newPasswordForm = document.getElementById("new-password-form");
+
+    let recoveryEmail = "";
+
+    // Tab switching — also toggle Tailwind active styles
+    function setActiveTab(which) {
+      const activeCls = ['bg-brand-600', 'text-white', 'shadow-sm'];
+      const inactiveCls = ['text-slate-600', 'hover:text-slate-900'];
+      [loginTab, signupTab].forEach(t => {
+        t.classList.remove(...activeCls, ...inactiveCls);
+      });
+      if (which === 'login') {
+        loginTab.classList.add(...activeCls);
+        signupTab.classList.add(...inactiveCls);
+        loginForm.classList.add('active');
+        signupForm.classList.remove('active');
+      } else {
+        signupTab.classList.add(...activeCls);
+        loginTab.classList.add(...inactiveCls);
+        signupForm.classList.add('active');
+        loginForm.classList.remove('active');
+      }
+      clearMessages();
+    }
+
+    loginTab.addEventListener("click", () => setActiveTab('login'));
+    signupTab.addEventListener("click", () => setActiveTab('signup'));
+
+    // Role selection — Tailwind active styles
+    roleOptions.forEach((option) => {
+      option.addEventListener("click", () => {
+        roleOptions.forEach((opt) => {
+          opt.classList.remove("selected", "border-brand-500", "bg-brand-50", "shadow-md");
+          opt.classList.add("border-slate-200", "bg-slate-50");
+        });
+        option.classList.remove("border-slate-200", "bg-slate-50");
+        option.classList.add("selected", "border-brand-500", "bg-brand-50", "shadow-md");
+        userRoleInput.value = option.getAttribute("data-role");
+      });
+    });
+
+    // Password recovery modal
+    forgotPasswordLink.addEventListener("click", () => {
+      passwordRecoveryModal.classList.add("active");
+      resetRecoveryForm();
+      clearMessages();
+    });
+
+    cancelRecoveryBtn.addEventListener("click", () => closeRecoveryModal());
+    backToEmailBtn.addEventListener("click", () => goToStep(1));
+
+    passwordRecoveryModal.addEventListener("click", (e) => {
+      if (e.target === passwordRecoveryModal) closeRecoveryModal();
+    });
+
+    // Step 1
+    emailVerificationForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("recovery-email").value;
+      if (!email) { showMessage(recoveryMessage, "Please enter your email address", "error"); return; }
+
+      recoveryLoading.classList.add("active");
+      recoveryLoadingText.textContent = "Checking email...";
+      clearMessages();
+
+      try {
+        const { data: userData, error: userError } = await supabaseClient
+          .from("users").select("*").eq("email", email).single();
+        if (userError || !userData) throw new Error("No account found with this email address");
+
+        recoveryEmail = email;
+        goToStep(2);
+        showMessage(recoveryMessage, "Email verified! Please create a new password.", "success");
+      } catch (error) {
+        showMessage(recoveryMessage, error.message, "error");
+      } finally {
+        recoveryLoading.classList.remove("active");
+      }
+    });
+
+    // Step 2
+    newPasswordForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const newPassword = document.getElementById("new-password").value;
+      const confirmPassword = document.getElementById("confirm-password").value;
+
+      if (!newPassword || !confirmPassword) { showMessage(recoveryMessage, "Please fill in both password fields", "error"); return; }
+      if (newPassword.length < 6) { showMessage(recoveryMessage, "Password must be at least 6 characters long", "error"); return; }
+      if (newPassword !== confirmPassword) { showMessage(recoveryMessage, "Passwords do not match", "error"); return; }
+
+      recoveryLoading.classList.add("active");
+      recoveryLoadingText.textContent = "Updating password...";
+      clearMessages();
+
+      try {
+        const { error: updateError } = await supabaseClient
+          .from("users").update({ password: newPassword }).eq("email", recoveryEmail);
+        if (updateError) throw updateError;
+
+        showMessage(recoveryMessage, "Password reset successful! You can now login with your new password.", "success");
+        setTimeout(() => {
+          closeRecoveryModal();
+          document.getElementById("login-email").value = recoveryEmail;
+          setActiveTab('login');
+        }, 3000);
+      } catch (error) {
+        console.error("Password recovery error:", error);
+        showMessage(recoveryMessage, "Error updating password. Please try again.", "error");
+      } finally {
+        recoveryLoading.classList.remove("active");
+      }
+    });
+
+    function goToStep(stepNumber) {
+      step1Form.classList.remove("active");
+      step2Form.classList.remove("active");
+      step1Indicator.classList.remove("bg-brand-600", "bg-emerald-500", "text-white");
+      step1Indicator.classList.add("bg-slate-200", "text-slate-500");
+      step2Indicator.classList.remove("bg-brand-600", "bg-emerald-500", "text-white");
+      step2Indicator.classList.add("bg-slate-200", "text-slate-500");
+
+      if (stepNumber === 1) {
+        step1Form.classList.add("active");
+        step1Indicator.classList.remove("bg-slate-200", "text-slate-500");
+        step1Indicator.classList.add("bg-brand-600", "text-white");
+      } else if (stepNumber === 2) {
+        step2Form.classList.add("active");
+        step1Indicator.classList.remove("bg-slate-200", "text-slate-500");
+        step1Indicator.classList.add("bg-emerald-500", "text-white");
+        step2Indicator.classList.remove("bg-slate-200", "text-slate-500");
+        step2Indicator.classList.add("bg-brand-600", "text-white");
+      }
+    }
+
+    function resetRecoveryForm() {
+      emailVerificationForm.reset();
+      newPasswordForm.reset();
+      recoveryEmail = "";
+      goToStep(1);
+    }
+
+    function closeRecoveryModal() {
+      passwordRecoveryModal.classList.remove("active");
+      resetRecoveryForm();
+      clearMessages();
+    }
+
+    // Login
+    loginFormElement.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("login-email").value;
+      const password = document.getElementById("login-password").value;
+      if (!email || !password) { showMessage(loginMessage, "Please fill in all fields", "error"); return; }
+
+      loginLoading.classList.add("active");
+      clearMessages();
+
+      try {
+        const { data: userData, error: userError } = await supabaseClient
+          .from("users").select("*").eq("email", email).single();
+        if (userError || !userData) throw new Error("Invalid email or password");
+        if (!userData.active) throw new Error("Your account has been deactivated. Please contact support.");
+        if (userData.password !== password) throw new Error("Invalid email or password");
+
+        const { error: updateError } = await supabaseClient
+          .from("users").update({ last_login: new Date().toISOString() }).eq("id", userData.id);
+        if (updateError) console.error("Failed to update last_login:", updateError);
+
+        localStorage.setItem("fundfinder_user", JSON.stringify({
+          id: userData.id, email: userData.email, role: userData.role,
+          last_login: userData.last_login, active: userData.active,
+        }));
+
+        if (userData.role === "SMME") window.location.href = "smme-dashboard.html";
+        else if (userData.role === "FUNDER") window.location.href = "funder-dashboard.html";
+        else if (userData.role === "ADMIN") window.location.href = "admin-dashboard.html";
+      } catch (error) {
+        showMessage(loginMessage, error.message, "error");
+      } finally {
+        loginLoading.classList.remove("active");
+      }
+    });
+
+    // Signup
+    signupFormElement.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("signup-email").value;
+      const password = document.getElementById("signup-password").value;
+      const role = userRoleInput.value;
+
+      if (!email || !password || !role) { showMessage(signupMessage, "Please fill in all fields and select your role", "error"); return; }
+      if (password.length < 6) { showMessage(signupMessage, "Password must be at least 6 characters long", "error"); return; }
+
+      signupLoading.classList.add("active");
+      clearMessages();
+
+      try {
+        const { data: existingUser } = await supabaseClient
+          .from("users").select("email").eq("email", email).single();
+        if (existingUser) throw new Error("An account with this email already exists");
+
+        const { data: userData, error: userError } = await supabaseClient
+          .from("users").insert([{
+            email: email, password: password, role: role,
+            last_login: null, created_at: new Date().toISOString(),
+          }]).select();
+        if (userError) throw userError;
+
+        showMessage(signupMessage, "Account created successfully! You can now login.", "success");
+        signupFormElement.reset();
+        roleOptions.forEach((opt) => {
+          opt.classList.remove("selected", "border-brand-500", "bg-brand-50", "shadow-md");
+          opt.classList.add("border-slate-200", "bg-slate-50");
+        });
+        userRoleInput.value = "";
+
+        setTimeout(() => setActiveTab('login'), 2000);
+      } catch (error) {
+        console.error("Signup error:", error);
+        showMessage(signupMessage, error.message, "error");
+      } finally {
+        signupLoading.classList.remove("active");
+      }
+    });
+
+    // Helpers
+    function showMessage(element, text, type) {
+      element.textContent = text;
+      element.className = "message mt-4 px-4 py-3 rounded-xl text-sm font-medium text-center " +
+        (type === 'success'
+          ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+          : 'bg-rose-50 text-rose-800 border border-rose-200');
+    }
+
+    function clearMessages() {
+      [loginMessage, signupMessage, recoveryMessage].forEach(m => {
+        m.className = "message mt-4 px-4 py-3 rounded-xl text-sm font-medium text-center";
+        m.textContent = "";
+      });
+    }
+
+    function checkAuthStatus() {
+      const userData = localStorage.getItem("fundfinder_user");
+      if (userData) {
+        const user = JSON.parse(userData);
+        if (user.role === "SMME") window.location.href = "smme-dashboard.html";
+        else if (user.role === "FUNDER") window.location.href = "funder-dashboard.html";
+        else if (user.role === "ADMIN") window.location.href = "admin-dashboard.html";
+      }
+    }
+    checkAuthStatus();
+
+    async function testConnection() {
+      try {
+        const { data, error } = await supabaseClient.from("users").select("*").limit(1);
+        if (error) console.error("Database connection error:", error);
+        else console.log("Database connection successful! Users table accessible.");
+      } catch (err) {
+        console.error("Connection test failed:", err);
+      }
+    }
+    testConnection();
+  </script>
+</body>
+</html>

@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <script src="dashboard-embed.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>User Management — FundFinder Admin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#fff3e0', 100: '#ffe0b2', 200: '#ffcc80', 300: '#ffb74d',
+              400: '#ffa726', 500: '#ff6d00', 600: '#e65100', 700: '#bf360c',
+              800: '#9a3412', 900: '#7c2d12',
+            },
+            slate: { 850: '#151e32', 900: '#0f172a', 950: '#090d16' }
+          },
+          boxShadow: {
+            'glass': '0 4px 30px rgba(15, 23, 42, 0.05)',
+            'elevated': '0 20px 40px -15px rgba(15, 23, 42, 0.09)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #f8fafc; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    .spinner {
+      border: 3px solid rgba(230, 81, 0, 0.15);
+      border-left-color: #e65100;
+      border-radius: 50%;
+      width: 36px;
+      height: 36px;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 font-sans antialiased selection:bg-brand-600 selection:text-white min-h-screen flex flex-col">
+
+  <!-- Sticky Header -->
+  <header class="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-glass">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex justify-between items-center h-20">
+
+        <a href="admin-dashboard.html" class="flex items-center gap-2.5 group">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-brand-500 flex items-center justify-center text-white shadow-md shadow-brand-600/25 group-hover:scale-105 transition-transform">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+            </svg>
+          </div>
+          <div class="flex flex-col">
+            <div class="flex items-center gap-1.5">
+              <span class="font-display font-extrabold text-xl tracking-tight text-slate-900">FundFinder</span>
+              <span class="w-2 h-2 rounded-full bg-brand-600"></span>
+            </div>
+            <span class="text-[10px] uppercase tracking-widest font-bold text-brand-600 -mt-1">Admin Portal</span>
+          </div>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-7">
+          <a href="admin-dashboard.html" class="text-sm font-medium text-slate-600 hover:text-brand-600 transition-colors">Dashboard</a>
+          <a href="admin-users.html" class="text-sm font-semibold text-brand-600 relative pb-1">
+            User Management
+            <span class="absolute bottom-0 left-0 right-0 h-0.5 bg-brand-600 rounded-full"></span>
+          </a>
+          <a href="admin-reports.html" class="text-sm font-medium text-slate-600 hover:text-brand-600 transition-colors">Reports &amp; Analytics</a>
+          <a href="admin-funding.html" class="text-sm font-medium text-slate-600 hover:text-brand-600 transition-colors">Funding Management</a>
+        </nav>
+
+        <div class="hidden lg:flex items-center gap-3">
+          <div class="flex items-center gap-2.5 pl-3 pr-4 py-1.5 rounded-xl bg-slate-50 border border-slate-200">
+            <div id="user-avatar" class="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-600 to-brand-500 text-white flex items-center justify-center font-bold text-sm shadow-sm">A</div>
+            <div class="flex flex-col">
+              <div id="userName" class="text-xs font-semibold text-slate-900 leading-tight">Admin</div>
+              <div class="text-[10px] text-slate-500">System Administrator</div>
+            </div>
+          </div>
+          <button onclick="logout()" class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-sm font-semibold transition-colors flex items-center gap-2">
+            <i class="fas fa-sign-out-alt text-xs"></i>
+            <span>Logout</span>
+          </button>
+        </div>
+
+        <div class="lg:hidden flex items-center">
+          <button id="mobile-menu-btn" aria-label="Toggle Menu" class="p-2.5 rounded-xl text-slate-700 hover:bg-slate-100 transition-colors">
+            <i class="fas fa-bars text-xl" id="mobile-menu-icon"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="mobile-menu" class="hidden lg:hidden bg-white border-b border-slate-200 px-4 pt-2 pb-6 space-y-2 shadow-xl">
+      <a href="admin-dashboard.html" class="block px-3 py-2.5 rounded-xl text-base font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-600">Dashboard</a>
+      <a href="admin-users.html" class="block px-3 py-2.5 rounded-xl text-base font-semibold text-brand-600 bg-brand-50">User Management</a>
+      <a href="admin-reports.html" class="block px-3 py-2.5 rounded-xl text-base font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-600">Reports &amp; Analytics</a>
+      <a href="admin-funding.html" class="block px-3 py-2.5 rounded-xl text-base font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-600">Funding Management</a>
+      <div class="pt-3 border-t border-slate-100 flex flex-col gap-2.5">
+        <div class="flex items-center gap-2.5 px-3 py-2">
+          <div id="user-avatar-mobile" class="w-9 h-9 rounded-lg bg-gradient-to-br from-brand-600 to-brand-500 text-white flex items-center justify-center font-bold text-sm">A</div>
+          <div class="flex flex-col">
+            <div id="userName-mobile" class="text-sm font-semibold text-slate-900 leading-tight">Admin</div>
+            <div class="text-[10px] text-slate-500">System Administrator</div>
+          </div>
+        </div>
+        <button onclick="logout()" class="w-full py-2.5 text-center text-sm font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+
+      <!-- Access Denied -->
+      <div id="accessDenied" class="hidden rounded-2xl bg-slate-200/60 backdrop-blur-sm border border-rose-300/70 shadow-sm p-10 text-center">
+        <div class="w-16 h-16 rounded-2xl bg-rose-600 text-white flex items-center justify-center mx-auto mb-4 shadow-sm">
+          <i class="fas fa-shield-halved text-2xl"></i>
+        </div>
+        <h2 class="font-display font-extrabold text-xl text-slate-900 mb-2">Access Denied</h2>
+        <p class="text-sm text-slate-700 mb-6">You need administrator privileges to access this page.</p>
+        <div class="flex flex-wrap gap-3 justify-center">
+          <a href="index.html" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-sm font-semibold shadow-md shadow-brand-600/20 transition-colors">
+            <i class="fas fa-home mr-1.5"></i>Go to Main Site
+          </a>
+          <a href="login.html" class="px-5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-sm font-semibold transition-colors">
+            <i class="fas fa-sign-in-alt mr-1.5"></i>Login as Admin
+          </a>
+        </div>
+      </div>
+
+      <!-- Admin Content -->
+      <div id="adminContent" class="hidden space-y-6">
+
+        <!-- Page Header -->
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-brand-700">Administration</span>
+            <h1 class="font-display font-extrabold text-3xl sm:text-4xl text-slate-900 mt-2">User management</h1>
+          </div>
+          <div id="tableStats" class="text-xs font-medium text-slate-600 px-4 py-2 rounded-xl bg-white/80 border border-slate-300/60 shadow-sm">Loading...</div>
+        </div>
+
+        <!-- Filters -->
+        <div class="rounded-2xl bg-slate-200/60 backdrop-blur-sm border border-slate-300/60 shadow-sm p-5">
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+            <div>
+              <label for="roleFilter" class="block text-xs font-semibold text-slate-800 mb-1.5">Role</label>
+              <select id="roleFilter" onchange="filterUsers()"
+                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white/80 text-sm text-slate-900 focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100 transition">
+                <option value="all">All Roles</option>
+                <option value="SMME">SMME</option>
+                <option value="FUNDER">Funder</option>
+                <option value="ADMIN">Admin</option>
+              </select>
+            </div>
+            <div>
+              <label for="statusFilter" class="block text-xs font-semibold text-slate-800 mb-1.5">Status</label>
+              <select id="statusFilter" onchange="filterUsers()"
+                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white/80 text-sm text-slate-900 focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100 transition">
+                <option value="all">All Status</option>
+                <option value="active">Active</option>
+                <option value="pending">Pending</option>
+                <option value="inactive">Inactive</option>
+              </select>
+            </div>
+            <div>
+              <label for="searchFilter" class="block text-xs font-semibold text-slate-800 mb-1.5">Search</label>
+              <input type="text" id="searchFilter" placeholder="Search by email..." oninput="filterUsers()"
+                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white/80 text-sm text-slate-900 focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100 transition" />
+            </div>
+            <div class="flex md:justify-end">
+              <button onclick="exportUsers()" class="w-full md:w-auto px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-sm font-semibold shadow-md shadow-brand-600/20 transition-all flex items-center justify-center gap-2">
+                <i class="fas fa-download text-xs"></i>
+                Export Users
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Users Table Container -->
+        <div class="rounded-2xl bg-slate-200/60 backdrop-blur-sm border border-slate-300/60 shadow-sm overflow-hidden">
+          <div class="px-5 sm:px-6 py-4 border-b border-slate-300/60 flex flex-wrap items-center justify-between gap-3">
+            <h3 class="font-display font-bold text-base text-slate-900">System Users</h3>
+            <button onclick="approveAllPending()" class="px-4 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold transition-colors flex items-center gap-1.5">
+              <i class="fas fa-check text-[10px]"></i>
+              Approve All Pending
+            </button>
+          </div>
+          <div id="usersTable" class="overflow-x-auto">
+            <div class="p-10 text-center">
+              <div class="spinner mx-auto mb-3"></div>
+              <p class="text-sm text-slate-700">Loading users...</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // ============================================================
+    // ⚠️ BACKEND CONTRACT — preserved from original
+    // ============================================================
+    const SUPABASE_URL = "https://ovvvwbtexnbxzacizokr.supabase.co";
+    const SUPABASE_ANON_KEY =
+      "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im92dnZ3YnRleG5ieHphY2l6b2tyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjM1ODQ5OTEsImV4cCI6MjA3OTE2MDk5MX0.Ii21cw1Iyops8Zo784P-25NKz2m-TCyJ2zWwI4V1kcE";
+
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    let allUsers = [];
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      await checkAdminAuth();
+      initMobileMenu();
+    });
+
+    async function checkAdminAuth() {
+      const userData = localStorage.getItem("fundfinder_user");
+      if (!userData) { showAccessDenied(); return; }
+      const user = JSON.parse(userData);
+
+      const { data: userRecord, error } = await supabaseClient
+        .from("users").select("*").eq("id", user.id).single();
+
+      if (error || !userRecord || userRecord.role !== "ADMIN" || !userRecord.active) {
+        showAccessDenied();
+        return;
+      }
+
+      const username = user.email;
+      const initial = user.email.charAt(0).toUpperCase();
+
+      document.getElementById("userName").textContent = username;
+      document.getElementById("user-avatar").textContent = initial;
+      const unameMobile = document.getElementById("userName-mobile");
+      const uavatarMobile = document.getElementById("user-avatar-mobile");
+      if (unameMobile) unameMobile.textContent = username;
+      if (uavatarMobile) uavatarMobile.textContent = initial;
+
+      document.getElementById("adminContent").classList.remove("hidden");
+
+      await loadUsers();
+    }
+
+    function showAccessDenied() {
+      document.getElementById("accessDenied").classList.remove("hidden");
+      document.getElementById("adminContent").classList.add("hidden");
+    }
+
+    async function loadUsers() {
+      try {
+        const { data: users, error } = await supabaseClient
+          .from("users").select("*").order("created_at", { ascending: false });
+
+        if (error) throw error;
+
+        allUsers = users;
+        displayUsers(users);
+      } catch (error) {
+        console.error("Error loading users:", error);
+        document.getElementById("usersTable").innerHTML = `
+          <div class="p-10 text-center">
+            <div class="w-16 h-16 rounded-2xl bg-rose-600 text-white flex items-center justify-center mx-auto mb-4 shadow-sm">
+              <i class="fas fa-exclamation-triangle text-2xl"></i>
+            </div>
+            <p class="text-sm font-semibold text-slate-800">Error loading users. Please try again.</p>
+          </div>
+        `;
+      }
+    }
+
+    function getRoleStyle(role) {
+      const map = {
+        SMME: "bg-brand-100 text-brand-800 border-brand-300",
+        FUNDER: "bg-blue-100 text-blue-800 border-blue-300",
+        ADMIN: "bg-violet-100 text-violet-800 border-violet-300",
+      };
+      return map[role] || "bg-slate-100 text-slate-700 border-slate-300";
+    }
+
+    function displayUsers(users) {
+      const tableStats = document.getElementById("tableStats");
+      const activeCount = users.filter((u) => u.active).length;
+      const pendingCount = users.filter((u) => !u.active).length;
+
+      tableStats.innerHTML = `Showing <strong>${users.length}</strong> users · ${activeCount} active · ${pendingCount} pending`;
+
+      if (users.length === 0) {
+        document.getElementById("usersTable").innerHTML = `
+          <div class="p-10 text-center">
+            <div class="w-16 h-16 rounded-2xl bg-white/70 border border-slate-300/60 flex items-center justify-center text-slate-500 mx-auto mb-4">
+              <i class="fas fa-users text-2xl"></i>
+            </div>
+            <p class="text-sm font-semibold text-slate-800">No users found matching your criteria.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const usersTable = document.getElementById("usersTable");
+      usersTable.innerHTML = `
+        <table class="w-full">
+          <thead>
+            <tr class="bg-white/40 text-left text-[10px] font-bold uppercase tracking-wider text-slate-600">
+              <th class="px-5 py-3 border-b border-slate-300/60">User</th>
+              <th class="px-5 py-3 border-b border-slate-300/60">Role</th>
+              <th class="px-5 py-3 border-b border-slate-300/60">Status</th>
+              <th class="px-5 py-3 border-b border-slate-300/60">Last Login</th>
+              <th class="px-5 py-3 border-b border-slate-300/60">Registered</th>
+              <th class="px-5 py-3 border-b border-slate-300/60 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${users.map((user) => {
+              const roleStyle = getRoleStyle(user.role);
+              const statusStyle = user.active
+                ? "bg-emerald-100 text-emerald-800 border-emerald-300"
+                : "bg-amber-100 text-amber-800 border-amber-300";
+              return `
+                <tr class="border-b border-slate-300/60 last:border-b-0 hover:bg-white/40 transition-colors">
+                  <td class="px-5 py-4">
+                    <div class="text-sm font-semibold text-slate-900">${escapeHtml(user.email)}</div>
+                    <div class="text-[11px] text-slate-500 mt-0.5">ID: ${escapeHtml(user.id.substring(0, 8))}...</div>
+                  </td>
+                  <td class="px-5 py-4">
+                    <span class="inline-block px-2.5 py-1 rounded-md text-[10px] font-bold border ${roleStyle}">${escapeHtml(user.role)}</span>
+                  </td>
+                  <td class="px-5 py-4">
+                    <span class="inline-block px-2.5 py-1 rounded-md text-[10px] font-bold border ${statusStyle}">
+                      ${user.active ? "Active" : "Pending Approval"}
+                    </span>
+                  </td>
+                  <td class="px-5 py-4 text-xs text-slate-700">
+                    ${user.last_login ? new Date(user.last_login).toLocaleDateString() : "Never"}
+                  </td>
+                  <td class="px-5 py-4 text-xs text-slate-700">
+                    ${new Date(user.created_at).toLocaleDateString()}
+                  </td>
+                  <td class="px-5 py-4">
+                    <div class="flex flex-wrap gap-1.5 justify-end">
+                      ${!user.active
+                        ? `<button onclick="approveUser('${user.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-semibold transition-colors flex items-center gap-1.5">
+                             <i class="fas fa-check text-[10px]"></i>Approve
+                           </button>`
+                        : `<button onclick="deactivateUser('${user.id}')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 text-[11px] font-semibold transition-colors flex items-center gap-1.5">
+                             <i class="fas fa-times text-[10px]"></i>Deactivate
+                           </button>`
+                      }
+                      <button onclick="viewUserDetails('${user.id}')" class="px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-500 text-white text-[11px] font-semibold shadow-sm transition-colors flex items-center gap-1.5">
+                        <i class="fas fa-eye text-[10px]"></i>View
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function filterUsers() {
+      const roleFilter = document.getElementById("roleFilter").value;
+      const statusFilter = document.getElementById("statusFilter").value;
+      const searchFilter = document.getElementById("searchFilter").value.toLowerCase();
+
+      let filteredUsers = allUsers;
+
+      if (roleFilter !== "all") filteredUsers = filteredUsers.filter((user) => user.role === roleFilter);
+
+      if (statusFilter !== "all") {
+        if (statusFilter === "active") filteredUsers = filteredUsers.filter((user) => user.active);
+        else if (statusFilter === "pending") filteredUsers = filteredUsers.filter((user) => !user.active);
+        else if (statusFilter === "inactive") filteredUsers = filteredUsers.filter((user) => !user.active);
+      }
+
+      if (searchFilter) {
+        filteredUsers = filteredUsers.filter(
+          (user) =>
+            user.email.toLowerCase().includes(searchFilter) ||
+            user.id.toLowerCase().includes(searchFilter)
+        );
+      }
+
+      displayUsers(filteredUsers);
+    }
+
+    async function approveUser(userId) {
+      if (!confirm("Are you sure you want to approve this user?")) return;
+      try {
+        const { error } = await supabaseClient.from("users").update({ active: true }).eq("id", userId);
+        if (error) throw error;
+        alert("User approved successfully!");
+        await loadUsers();
+      } catch (error) {
+        console.error("Error approving user:", error);
+        alert("Error approving user. Please try again.");
+      }
+    }
+
+    async function deactivateUser(userId) {
+      if (!confirm("Are you sure you want to deactivate this user?")) return;
+      try {
+        const { error } = await supabaseClient.from("users").update({ active: false }).eq("id", userId);
+        if (error) throw error;
+        alert("User deactivated successfully!");
+        await loadUsers();
+      } catch (error) {
+        console.error("Error deactivating user:", error);
+        alert("Error deactivating user. Please try again.");
+      }
+    }
+
+    async function approveAllPending() {
+      const pendingUsers = allUsers.filter((user) => !user.active);
+      if (pendingUsers.length === 0) { alert("No pending users to approve."); return; }
+      if (!confirm(`Are you sure you want to approve all ${pendingUsers.length} pending users?`)) return;
+
+      try {
+        const { error } = await supabaseClient.from("users").update({ active: true }).eq("active", false);
+        if (error) throw error;
+        alert(`Successfully approved ${pendingUsers.length} users!`);
+        await loadUsers();
+      } catch (error) {
+        console.error("Error approving all users:", error);
+        alert("Error approving users. Please try again.");
+      }
+    }
+
+    function viewUserDetails(userId) {
+      const user = allUsers.find((u) => u.id === userId);
+      if (user) {
+        const details = `
+Email: ${user.email}
+Role: ${user.role}
+Status: ${user.active ? "Active" : "Pending"}
+User ID: ${user.id}
+Registered: ${new Date(user.created_at).toLocaleString()}
+Last Login: ${user.last_login ? new Date(user.last_login).toLocaleString() : "Never"}`;
+        alert(details);
+      }
+    }
+
+    function exportUsers() {
+      const headers = ["Email", "Role", "Status", "Last Login", "Registered"];
+      const csvData = allUsers.map((user) => [
+        user.email,
+        user.role,
+        user.active ? "Active" : "Pending",
+        user.last_login ? new Date(user.last_login).toLocaleDateString() : "Never",
+        new Date(user.created_at).toLocaleDateString(),
+      ]);
+      const csvContent = [headers, ...csvData].map((row) => row.map((field) => `"${field}"`).join(",")).join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv" });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `fundfinder-users-${new Date().toISOString().split("T")[0]}.csv`;
+      a.click();
+      window.URL.revokeObjectURL(url);
+    }
+
+    function escapeHtml(s) {
+      if (s === null || s === undefined) return "";
+      return String(s)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+    }
+
+    function logout() {
+      localStorage.removeItem("fundfinder_user");
+      window.location.href = "index.html";
+    }
+
+    function initMobileMenu() {
+      const btn = document.getElementById("mobile-menu-btn");
+      const menu = document.getElementById("mobile-menu");
+      const icon = document.getElementById("mobile-menu-icon");
+      if (btn) {
+        btn.addEventListener("click", () => {
+          const hidden = menu.classList.contains("hidden");
+          if (hidden) {
+            menu.classList.remove("hidden");
+            icon.classList.remove("fa-bars");
+            icon.classList.add("fa-times");
+          } else {
+            menu.classList.add("hidden");
+            icon.classList.remove("fa-times");
+            icon.classList.add("fa-bars");
+          }
+        });
+      }
+    }
+  </script>
+</body>
+</html>

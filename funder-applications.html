@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <script src="dashboard-embed.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Applications — FundFinder Funder</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#fff3e0', 100: '#ffe0b2', 200: '#ffcc80', 300: '#ffb74d',
+              400: '#ffa726', 500: '#ff6d00', 600: '#e65100', 700: '#bf360c',
+              800: '#9a3412', 900: '#7c2d12',
+            },
+            slate: { 850: '#151e32', 900: '#0f172a', 950: '#090d16' }
+          },
+          boxShadow: {
+            'glass': '0 4px 30px rgba(15, 23, 42, 0.05)',
+            'elevated': '0 20px 40px -15px rgba(15, 23, 42, 0.09)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #f8fafc; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    .spinner {
+      border: 3px solid rgba(230, 81, 0, 0.15);
+      border-left-color: #e65100;
+      border-radius: 50%;
+      width: 36px;
+      height: 36px;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .modal {
+      display: none !important;
+      position: fixed !important;
+      inset: 0 !important;
+      z-index: 100000 !important;
+      align-items: center;
+      justify-content: center;
+      overflow-y: auto;
+    }
+
+    .modal.active,
+    #reviewModal.active,
+    #rejectionModal.active {
+      display: flex !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+    }
+
+    #rejectionModal { background: rgba(2, 6, 23, .72); }
+    #rejectionModal > div { margin: auto; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 font-sans antialiased selection:bg-brand-600 selection:text-white min-h-screen flex flex-col">
+
+  <!-- Sticky Header -->
+  <header class="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-glass">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex justify-between items-center h-20">
+
+        <a href="funder-dashboard.html" class="flex items-center gap-2.5 group">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-brand-500 flex items-center justify-center text-white shadow-md shadow-brand-600/25 group-hover:scale-105 transition-transform">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+            </svg>
+          </div>
+          <div class="flex flex-col">
+            <div class="flex items-center gap-1.5">
+              <span class="font-display font-extrabold text-xl tracking-tight text-slate-900">FundFinder</span>
+              <span class="w-2 h-2 rounded-full bg-brand-600"></span>
+            </div>
+            <span class="text-[10px] uppercase tracking-widest font-bold text-brand-600 -mt-1">Funder Portal</span>
+          </div>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-7">
+          <a href="funder-dashboard.html" class="text-sm font-medium text-slate-600 hover:text-brand-600 transition-colors">Dashboard</a>
+          <a href="funder-funding.html" class="text-sm font-medium text-slate-600 hover:text-brand-600 transition-colors">My Funding</a>
+          <a href="funder-applications.html" class="text-sm font-semibold text-brand-600 relative pb-1">
+            Applications
+            <span class="absolute bottom-0 left-0 right-0 h-0.5 bg-brand-600 rounded-full"></span>
+          </a>
+        </nav>
+
+        <div class="hidden lg:flex items-center gap-3">
+          <div class="flex items-center gap-2.5 pl-3 pr-4 py-1.5 rounded-xl bg-slate-50 border border-slate-200">
+            <div id="user-avatar" class="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-600 to-brand-500 text-white flex items-center justify-center font-bold text-sm shadow-sm">F</div>
+            <div class="flex flex-col">
+              <div id="userName" class="text-xs font-semibold text-slate-900 leading-tight">Funder</div>
+              <div class="text-[10px] text-slate-500">Funding Provider</div>
+            </div>
+          </div>
+          <button onclick="logout()" class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-sm font-semibold transition-colors flex items-center gap-2">
+            <i class="fas fa-sign-out-alt text-xs"></i>
+            <span>Logout</span>
+          </button>
+        </div>
+
+        <div class="lg:hidden flex items-center">
+          <button id="mobile-menu-btn" aria-label="Toggle Menu" class="p-2.5 rounded-xl text-slate-700 hover:bg-slate-100 transition-colors">
+            <i class="fas fa-bars text-xl" id="mobile-menu-icon"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="mobile-menu" class="hidden lg:hidden bg-white border-b border-slate-200 px-4 pt-2 pb-6 space-y-2 shadow-xl">
+      <a href="funder-dashboard.html" class="block px-3 py-2.5 rounded-xl text-base font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-600">Dashboard</a>
+      <a href="funder-funding.html" class="block px-3 py-2.5 rounded-xl text-base font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-600">My Funding</a>
+      <a href="funder-applications.html" class="block px-3 py-2.5 rounded-xl text-base font-semibold text-brand-600 bg-brand-50">Applications</a>
+      <div class="pt-3 border-t border-slate-100 flex flex-col gap-2.5">
+        <div class="flex items-center gap-2.5 px-3 py-2">
+          <div id="user-avatar-mobile" class="w-9 h-9 rounded-lg bg-gradient-to-br from-brand-600 to-brand-500 text-white flex items-center justify-center font-bold text-sm">F</div>
+          <div class="flex flex-col">
+            <div id="userName-mobile" class="text-sm font-semibold text-slate-900 leading-tight">Funder</div>
+            <div class="text-[10px] text-slate-500">Funding Provider</div>
+          </div>
+        </div>
+        <button onclick="logout()" class="w-full py-2.5 text-center text-sm font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+
+      <!-- Access Denied -->
+      <div id="accessDenied" class="hidden rounded-2xl bg-slate-200/60 backdrop-blur-sm border border-rose-300/70 shadow-sm p-10 text-center">
+        <div class="w-16 h-16 rounded-2xl bg-rose-600 text-white flex items-center justify-center mx-auto mb-4 shadow-sm">
+          <i class="fas fa-shield-halved text-2xl"></i>
+        </div>
+        <h2 class="font-display font-extrabold text-xl text-slate-900 mb-2">Access Denied</h2>
+        <p class="text-sm text-slate-700 mb-6">You need to be a registered funder to access this portal.</p>
+        <div class="flex flex-wrap gap-3 justify-center">
+          <a href="index.html" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-sm font-semibold shadow-md shadow-brand-600/20 transition-colors">
+            <i class="fas fa-home mr-1.5"></i>Go to Main Site
+          </a>
+          <a href="login.html" class="px-5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-sm font-semibold transition-colors">
+            <i class="fas fa-sign-in-alt mr-1.5"></i>Login as Funder
+          </a>
+        </div>
+      </div>
+
+      <!-- Funder Content -->
+      <div id="funderContent" class="hidden space-y-6">
+
+        <!-- Page Header -->
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-brand-700">Application Management</span>
+            <h1 class="font-display font-extrabold text-3xl sm:text-4xl text-slate-900 mt-2">SMME applications</h1>
+          </div>
+          <div class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm font-semibold">
+            <i class="fas fa-clock text-xs"></i>
+            <span id="pendingCount">0</span>
+            <span>pending reviews</span>
+          </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="rounded-2xl bg-white/80 backdrop-blur-sm border border-slate-300/60 shadow-sm p-1.5 inline-flex flex-wrap gap-1">
+          <button onclick="switchTab('all')" id="tabBtn-all" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-brand-600 text-white shadow-sm transition-all">All Applications</button>
+          <button onclick="switchTab('pending')" id="tabBtn-pending" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-100 transition-all">Pending Review</button>
+          <button onclick="switchTab('approved')" id="tabBtn-approved" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-100 transition-all">Approved</button>
+          <button onclick="switchTab('rejected')" id="tabBtn-rejected" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-100 transition-all">Rejected</button>
+        </div>
+
+        <!-- All Tab -->
+        <div id="allTab" class="tab-content">
+          <div class="rounded-2xl bg-slate-200/60 backdrop-blur-sm border border-slate-300/60 shadow-sm p-5 mb-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label for="fundingFilter" class="block text-xs font-semibold text-slate-800 mb-1.5">Funding Opportunity</label>
+                <select id="fundingFilter" onchange="filterApplications()"
+                  class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white/80 text-sm text-slate-900 focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100 transition">
+                  <option value="all">All Opportunities</option>
+                </select>
+              </div>
+              <div>
+                <label for="statusFilter" class="block text-xs font-semibold text-slate-800 mb-1.5">Status</label>
+                <select id="statusFilter" onchange="filterApplications()"
+                  class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white/80 text-sm text-slate-900 focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100 transition">
+                  <option value="all">All Statuses</option>
+                  <option value="Submitted">Submitted</option>
+                  <option value="In Review">In Review</option>
+                  <option value="Approved">Approved</option>
+                  <option value="Rejected">Rejected</option>
+                  <option value="Needs More Info">Needs More Info</option>
+                </select>
+              </div>
+              <div>
+                <label for="searchApplications" class="block text-xs font-semibold text-slate-800 mb-1.5">Search</label>
+                <input type="text" id="searchApplications" placeholder="Search by SMME..." oninput="filterApplications()"
+                  class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white/80 text-sm text-slate-900 focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100 transition" />
+              </div>
+            </div>
+          </div>
+
+          <div id="applicationsTable" class="rounded-2xl bg-slate-200/60 backdrop-blur-sm border border-slate-300/60 shadow-sm overflow-hidden"></div>
+        </div>
+
+        <!-- Pending Tab -->
+        <div id="pendingTab" class="tab-content hidden">
+          <div class="rounded-2xl bg-slate-200/60 backdrop-blur-sm border border-slate-300/60 shadow-sm p-5 mb-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label for="pendingFundingFilter" class="block text-xs font-semibold text-slate-800 mb-1.5">Funding Opportunity</label>
+                <select id="pendingFundingFilter" onchange="filterPendingApplications()"
+                  class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white/80 text-sm text-slate-900 focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100 transition">
+                  <option value="all">All Opportunities</option>
+                </select>
+              </div>
+              <div>
+                <label for="searchPending" class="block text-xs font-semibold text-slate-800 mb-1.5">Search</label>
+                <input type="text" id="searchPending" placeholder="Search by SMME..." oninput="filterPendingApplications()"
+                  class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white/80 text-sm text-slate-900 focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100 transition" />
+              </div>
+            </div>
+          </div>
+          <div id="pendingTable" class="rounded-2xl bg-slate-200/60 backdrop-blur-sm border border-slate-300/60 shadow-sm overflow-hidden"></div>
+        </div>
+
+        <!-- Approved Tab -->
+        <div id="approvedTab" class="tab-content hidden">
+          <div class="rounded-2xl bg-slate-200/60 backdrop-blur-sm border border-slate-300/60 shadow-sm p-5 mb-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label for="approvedFundingFilter" class="block text-xs font-semibold text-slate-800 mb-1.5">Funding Opportunity</label>
+                <select id="approvedFundingFilter" onchange="filterApprovedApplications()"
+                  class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white/80 text-sm text-slate-900 focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100 transition">
+                  <option value="all">All Opportunities</option>
+                </select>
+              </div>
+              <div>
+                <label for="searchApproved" class="block text-xs font-semibold text-slate-800 mb-1.5">Search</label>
+                <input type="text" id="searchApproved" placeholder="Search by SMME..." oninput="filterApprovedApplications()"
+                  class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white/80 text-sm text-slate-900 focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100 transition" />
+              </div>
+            </div>
+          </div>
+          <div id="approvedTable" class="rounded-2xl bg-slate-200/60 backdrop-blur-sm border border-slate-300/60 shadow-sm overflow-hidden"></div>
+        </div>
+
+        <!-- Rejected Tab -->
+        <div id="rejectedTab" class="tab-content hidden">
+          <div class="rounded-2xl bg-slate-200/60 backdrop-blur-sm border border-slate-300/60 shadow-sm p-5 mb-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label for="rejectedFundingFilter" class="block text-xs font-semibold text-slate-800 mb-1.5">Funding Opportunity</label>
+                <select id="rejectedFundingFilter" onchange="filterRejectedApplications()"
+                  class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white/80 text-sm text-slate-900 focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100 transition">
+                  <option value="all">All Opportunities</option>
+                </select>
+              </div>
+              <div>
+                <label for="searchRejected" class="block text-xs font-semibold text-slate-800 mb-1.5">Search</label>
+                <input type="text" id="searchRejected" placeholder="Search by SMME..." oninput="filterRejectedApplications()"
+                  class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white/80 text-sm text-slate-900 focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100 transition" />
+              </div>
+            </div>
+          </div>
+          <div id="rejectedTable" class="rounded-2xl bg-slate-200/60 backdrop-blur-sm border border-slate-300/60 shadow-sm overflow-hidden"></div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Review Modal -->
+  <div id="reviewModal" class="modal fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-3xl shadow-2xl border border-slate-200 relative max-h-[92vh] flex flex-col">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200">
+        <h2 class="font-display font-extrabold text-lg text-slate-900">Review Application</h2>
+        <button onclick="closeReviewModal()" class="w-9 h-9 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors">
+          <i class="fas fa-times text-sm"></i>
+        </button>
+      </div>
+      <div id="reviewModalContent" class="overflow-y-auto px-6 py-5"></div>
+    </div>
+  </div>
+
+  <!-- NEW: Rejection Modal -->
+  <div id="rejectionModal" class="modal fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl border border-slate-200 relative max-h-[92vh] flex flex-col">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200">
+        <h2 class="font-display font-extrabold text-lg text-slate-900">Reject Application</h2>
+        <button onclick="closeRejectionModal()" class="w-9 h-9 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors">
+          <i class="fas fa-times text-sm"></i>
+        </button>
+      </div>
+      
+      <div class="p-6 space-y-4">
+        <p class="text-sm text-slate-700">Please provide a reason for rejecting this application. Our AI will automatically generate an improvement plan to help the SMME.</p>
+        
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Reason for Rejection</label>
+          <select id="rejectionReasonSelect" onchange="toggleCustomReason()" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100 transition">
+            <option value="">Select a common reason...</option>
+            <option value="Insufficient financial projections or missing supplier quotations.">Insufficient financial projections / missing quotes</option>
+            <option value="Missing required documents (e.g., Tax Clearance, CIPC registration, ID).">Missing required documents</option>
+            <option value="Business plan lacks detail or viability.">Business plan lacks detail</option>
+            <option value="Proposed project does not align with our current sector focus.">Sector misalignment</option>
+            <option value="Requested amount is outside our funding limits.">Amount out of range</option>
+            <option value="Other (Please specify)">Other (Please specify)</option>
+          </select>
+        </div>
+
+        <!-- Custom Input (Hidden by default) -->
+        <div id="customReasonContainer" class="hidden">
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Specify Reason <span class="text-rose-600">*</span></label>
+          <textarea id="customRejectionReason" rows="3" placeholder="Type your specific rejection reason here..." class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm resize-y focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100 transition"></textarea>
+        </div>
+      </div>
+
+      <div class="px-6 py-4 border-t border-slate-200 flex justify-end gap-3">
+        <button onclick="closeRejectionModal()" class="px-5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border-2 border-slate-200 font-semibold text-sm transition-all">Cancel</button>
+        <button onclick="confirmRejection()" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold text-sm shadow-md shadow-rose-600/20 transition-all flex items-center gap-2">
+          <i class="fas fa-times text-xs"></i> Confirm Rejection
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ============================================================
+    // GEMINI CONFIGURATION (Required for AI Improvement)
+    // ============================================================
+    // Note: You need to use a valid API key here. 
+    const SCRAPER_GEMINI_KEY = "AQ.Ab8RN6L1dhWtcnRDhAM1n7yPYzmF-4zhwnKkK9o5MRxXPjGsTQ"; 
+
+    const SUPABASE_URL = "https://ovvvwbtexnbxzacizokr.supabase.co";
+    const SUPABASE_ANON_KEY =
+      "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im92dnZ3YnRleG5ieHphY2l6b2tyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjM1ODQ5OTEsImV4cCI6MjA3OTE2MDk5MX0.Ii21cw1Iyops8Zo784P-25NKz2m-TCyJ2zWwI4V1kcE";
+
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let currentFunder = null;
+    let funderFunding = [];
+    let allApplications = [];
+    let applicationToRejectId = null;
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      await checkFunderAuth();
+      initMobileMenu();
+    });
+
+    async function checkFunderAuth() {
+      const userData = localStorage.getItem("fundfinder_user");
+      if (!userData) { showAccessDenied(); return; }
+      const user = JSON.parse(userData);
+
+      const { data: userRecord, error } = await supabaseClient
+        .from("users").select("*").eq("id", user.id).single();
+
+      if (error || !userRecord || userRecord.role !== "FUNDER" || !userRecord.active) {
+        showAccessDenied();
+        return;
+      }
+
+      currentFunder = userRecord;
+      const username = currentFunder.email;
+      const initial = currentFunder.email.charAt(0).toUpperCase();
+
+      document.getElementById("userName").textContent = username;
+      document.getElementById("user-avatar").textContent = initial;
+      const unameMobile = document.getElementById("userName-mobile");
+      const uavatarMobile = document.getElementById("user-avatar-mobile");
+      if (unameMobile) unameMobile.textContent = username;
+      if (uavatarMobile) uavatarMobile.textContent = initial;
+
+      document.getElementById("funderContent").classList.remove("hidden");
+
+      await loadApplicationsData();
+    }
+
+    function showAccessDenied() {
+      document.getElementById("accessDenied").classList.remove("hidden");
+      document.getElementById("funderContent").classList.add("hidden");
+    }
+
+    async function loadApplicationsData() {
+      try {
+        const { data: funding, error: fundingError } = await supabaseClient
+          .from("funding").select("*").eq("funder_id", currentFunder.id);
+
+        if (fundingError) throw fundingError;
+        funderFunding = funding || [];
+
+        const fundingIds = funderFunding.map((f) => f.id);
+        if (fundingIds.length > 0) {
+          const { data: applications, error: appsError } = await supabaseClient
+            .from("applications")
+            .select(`
+              *,
+              funding:funding_id (
+                name,
+                description,
+                criteria
+              )
+            `)
+            .in("funding_id", fundingIds)
+            .order("submitted_at", { ascending: false });
+
+          if (!appsError && applications) {
+            allApplications = await Promise.all(
+              applications.map(async (app) => {
+                let smmeData = {
+                  business_name: "Unknown Business",
+                  sector: "Unknown Sector",
+                  region: "Unknown Region",
+                  years_in_operation: "Unknown",
+                  employees: "Unknown",
+                };
+                try {
+                  const { data: smmeProfile } = await supabaseClient
+                    .from("smmes").select("profile").eq("user_id", app.smme_id).single();
+                  if (smmeProfile) {
+                    smmeData = { ...smmeData, ...smmeProfile.profile };
+                  }
+                } catch (error) {
+                  console.warn(`Could not load SMME profile for user ${app.smme_id}`);
+                }
+                return {
+                  ...app,
+                  smme_name: smmeData.business_name,
+                  smme_sector: smmeData.sector,
+                  smme_region: smmeData.region,
+                  smme_experience: smmeData.years_in_operation,
+                  smme_employees: smmeData.employees,
+                  funding_name: app.funding?.name || "Unknown Funding",
+                };
+              })
+            );
+          } else {
+            console.error("Error loading applications:", appsError);
+            allApplications = [];
+          }
+        } else {
+          allApplications = [];
+        }
+
+        populateFundingFilters();
+        displayApplications(allApplications);
+        updateHeaderStats();
+      } catch (error) {
+        console.error("Error loading applications data:", error);
+        document.getElementById("applicationsTable").innerHTML = `
+          <div class="p-10 text-center">
+            <div class="w-16 h-16 rounded-2xl bg-rose-600 text-white flex items-center justify-center mx-auto mb-4 shadow-sm">
+              <i class="fas fa-exclamation-triangle text-2xl"></i>
+            </div>
+            <p class="text-sm font-semibold text-slate-800 mb-1">Error loading applications</p>
+            <p class="text-xs text-slate-600">Please try refreshing the page</p>
+          </div>
+        `;
+      }
+    }
+
+    function populateFundingFilters() {
+      const filters = ["fundingFilter", "pendingFundingFilter", "approvedFundingFilter", "rejectedFundingFilter"];
+      filters.forEach((filterId) => {
+        const filter = document.getElementById(filterId);
+        filter.innerHTML = '<option value="all">All Opportunities</option>';
+        funderFunding.forEach((funding) => {
+          const option = document.createElement("option");
+          option.value = funding.id;
+          option.textContent = funding.name;
+          filter.appendChild(option);
+        });
+      });
+    }
+
+    function getStatusStyle(status) {
+      const map = {
+        "Submitted": "bg-sky-100 text-sky-800 border-sky-300",
+        "In Review": "bg-amber-100 text-amber-800 border-amber-300",
+        "Approved": "bg-emerald-100 text-emerald-800 border-emerald-300",
+        "Rejected": "bg-rose-100 text-rose-800 border-rose-300",
+        "Needs More Info": "bg-amber-100 text-amber-900 border-amber-300",
+      };
+      return map[status] || "bg-slate-100 text-slate-700 border-slate-300";
+    }
+
+    function renderEmptyState(container, message, sub) {
+      container.innerHTML = `
+        <div class="p-10 text-center">
+          <div class="w-16 h-16 rounded-2xl bg-white/70 border border-slate-300/60 flex items-center justify-center text-slate-500 mx-auto mb-4">
+            <i class="fas fa-inbox text-2xl"></i>
+          </div>
+          <p class="text-sm font-semibold text-slate-800 mb-1">${message}</p>
+          ${sub ? `<p class="text-xs text-slate-600">${sub}</p>` : ""}
+        </div>
+      `;
+    }
+
+    function renderApplications(container, applications, mode = "all") {
+      if (applications.length === 0) {
+        const msg = mode === "pending" ? "No pending applications" : mode === "approved" ? "No approved applications yet" : mode === "rejected" ? "No rejected applications yet" : "No applications found";
+        const sub = mode === "all" ? "Applications will appear here when SMMEs apply to your funding opportunities" : "";
+        renderEmptyState(container, msg, sub);
+        return;
+      }
+
+      container.innerHTML = applications.map((app) => {
+        const formData = app.form_data || {};
+        const statusStyle = getStatusStyle(app.status);
+        const canAct = app.status === "Submitted" || app.status === "In Review";
+        const canMarkReview = app.status === "Submitted";
+
+        return `
+          <div class="p-5 border-b border-slate-300/60 last:border-b-0 hover:bg-white/40 transition-colors">
+            <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+              <div class="flex-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-2 mb-2">
+                  <h3 class="font-display font-bold text-base text-slate-900">${escapeHtml(app.smme_name)}</h3>
+                  <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${statusStyle}">${app.status}</span>
+                </div>
+                <div class="text-xs text-slate-600 mb-3 flex flex-wrap gap-3">
+                  <span><i class="fas fa-industry text-[10px] mr-1"></i>${escapeHtml(app.smme_sector)}</span>
+                  <span><i class="fas fa-map-marker-alt text-[10px] mr-1"></i>${escapeHtml(app.smme_region)}</span>
+                  <span><i class="fas fa-calendar text-[10px] mr-1"></i>${new Date(app.submitted_at).toLocaleDateString()}</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <div class="rounded-lg bg-white/70 border border-slate-300/60 p-2.5">
+                    <div class="text-[10px] uppercase text-slate-500 mb-0.5">Funding</div>
+                    <div class="text-xs font-semibold text-slate-900 truncate">${escapeHtml(app.funding_name)}</div>
+                  </div>
+                  <div class="rounded-lg bg-white/70 border border-slate-300/60 p-2.5">
+                    <div class="text-[10px] uppercase text-slate-500 mb-0.5">Amount Requested</div>
+                    <div class="text-xs font-semibold text-brand-700">R ${(formData.requestedAmount || 0).toLocaleString()}</div>
+                  </div>
+                  <div class="rounded-lg bg-white/70 border border-slate-300/60 p-2.5">
+                    <div class="text-[10px] uppercase text-slate-500 mb-0.5">Experience</div>
+                    <div class="text-xs font-semibold text-slate-900">${escapeHtml(app.smme_experience || "—")}</div>
+                  </div>
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-2 shrink-0">
+                <button onclick="reviewApplication('${app.id}')" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold shadow-md shadow-brand-600/20 transition-colors flex items-center gap-1.5">
+                  <i class="fas fa-eye text-[10px]"></i>Review
+                </button>
+                ${canMarkReview ? `
+                  <button onclick="updateApplicationStatus('${app.id}', 'In Review')" class="px-4 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold transition-colors flex items-center gap-1.5">
+                    <i class="fas fa-search text-[10px]"></i>Start Review
+                  </button>
+                ` : ""}
+                ${canAct ? `
+                  <button onclick="updateApplicationStatus('${app.id}', 'Approved')" class="px-4 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold transition-colors flex items-center gap-1.5">
+                    <i class="fas fa-check text-[10px]"></i>Approve
+                  </button>
+                  <button onclick="updateApplicationStatus('${app.id}', 'Rejected')" class="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 text-xs font-semibold transition-colors flex items-center gap-1.5">
+                    <i class="fas fa-times text-[10px]"></i>Reject
+                  </button>
+                ` : ""}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function displayApplications(applications) {
+      const pendingCount = applications.filter((app) => app.status === "Submitted" || app.status === "In Review").length;
+      document.getElementById("pendingCount").textContent = pendingCount;
+      renderApplications(document.getElementById("applicationsTable"), applications, "all");
+    }
+
+    function displayPendingApplications(applications) {
+      renderApplications(document.getElementById("pendingTable"), applications, "pending");
+    }
+
+    function displayApprovedApplications(applications) {
+      renderApplications(document.getElementById("approvedTable"), applications, "approved");
+    }
+
+    function displayRejectedApplications(applications) {
+      renderApplications(document.getElementById("rejectedTable"), applications, "rejected");
+    }
+
+    function updateHeaderStats() {
+      const pendingCount = allApplications.filter((app) => app.status === "Submitted" || app.status === "In Review").length;
+      document.getElementById("pendingCount").textContent = pendingCount;
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-content").forEach((tab) => tab.classList.add("hidden"));
+      document.querySelectorAll(".tab-btn").forEach((tab) => {
+        tab.classList.remove("bg-brand-600", "text-white", "shadow-sm");
+        tab.classList.add("text-slate-700", "hover:bg-slate-100");
+      });
+
+      const tabEl = document.getElementById(`${tabName}Tab`);
+      if (tabEl) tabEl.classList.remove("hidden");
+
+      const tabBtn = document.getElementById(`tabBtn-${tabName}`);
+      if (tabBtn) {
+        tabBtn.classList.remove("text-slate-700", "hover:bg-slate-100");
+        tabBtn.classList.add("bg-brand-600", "text-white", "shadow-sm");
+      }
+
+      if (tabName === "pending") {
+        const filtered = allApplications.filter((app) => app.status === "Submitted" || app.status === "In Review");
+        displayPendingApplications(filtered);
+      } else if (tabName === "approved") {
+        const filtered = allApplications.filter((app) => app.status === "Approved");
+        displayApprovedApplications(filtered);
+      } else if (tabName === "rejected") {
+        const filtered = allApplications.filter((app) => app.status === "Rejected");
+        displayRejectedApplications(filtered);
+      } else {
+        displayApplications(allApplications);
+      }
+    }
+
+    function filterApplications() {
+      const fundingFilter = document.getElementById("fundingFilter").value;
+      const statusFilter = document.getElementById("statusFilter").value;
+      const searchFilter = document.getElementById("searchApplications").value.toLowerCase();
+
+      let filtered = allApplications;
+
+      if (fundingFilter !== "all") filtered = filtered.filter((app) => app.funding_id === fundingFilter);
+      if (statusFilter !== "all") filtered = filtered.filter((app) => app.status === statusFilter);
+      if (searchFilter) {
+        filtered = filtered.filter(
+          (app) =>
+            app.smme_name.toLowerCase().includes(searchFilter) ||
+            app.funding_name.toLowerCase().includes(searchFilter) ||
+            app.smme_sector.toLowerCase().includes(searchFilter)
+        );
+      }
+
+      displayApplications(filtered);
+    }
+
+    function filterPendingApplications() {
+      const fundingFilter = document.getElementById("pendingFundingFilter").value;
+      const searchFilter = document.getElementById("searchPending").value.toLowerCase();
+
+      let filtered = allApplications.filter((app) => app.status === "Submitted" || app.status === "In Review");
+      if (fundingFilter !== "all") filtered = filtered.filter((app) => app.funding_id === fundingFilter);
+      if (searchFilter) {
+        filtered = filtered.filter(
+          (app) =>
+            app.smme_name.toLowerCase().includes(searchFilter) ||
+            app.funding_name.toLowerCase().includes(searchFilter)
+        );
+      }
+      displayPendingApplications(filtered);
+    }
+
+    function filterApprovedApplications() {
+      const fundingFilter = document.getElementById("approvedFundingFilter").value;
+      const searchFilter = document.getElementById("searchApproved").value.toLowerCase();
+
+      let filtered = allApplications.filter((app) => app.status === "Approved");
+      if (fundingFilter !== "all") filtered = filtered.filter((app) => app.funding_id === fundingFilter);
+      if (searchFilter) {
+        filtered = filtered.filter(
+          (app) =>
+            app.smme_name.toLowerCase().includes(searchFilter) ||
+            app.funding_name.toLowerCase().includes(searchFilter)
+        );
+      }
+      displayApprovedApplications(filtered);
+    }
+
+    function filterRejectedApplications() {
+      const fundingFilter = document.getElementById("rejectedFundingFilter").value;
+      const searchFilter = document.getElementById("searchRejected").value.toLowerCase();
+
+      let filtered = allApplications.filter((app) => app.status === "Rejected");
+      if (fundingFilter !== "all") filtered = filtered.filter((app) => app.funding_id === fundingFilter);
+      if (searchFilter) {
+        filtered = filtered.filter(
+          (app) =>
+            app.smme_name.toLowerCase().includes(searchFilter) ||
+            app.funding_name.toLowerCase().includes(searchFilter)
+        );
+      }
+      displayRejectedApplications(filtered);
+    }
+
+    async function reviewApplication(appId) {
+      const application = allApplications.find((app) => app.id === appId);
+      if (!application) return;
+
+      const formData = application.form_data || {};
+      const statusStyle = getStatusStyle(application.status);
+      const canAct = application.status === "Submitted" || application.status === "In Review";
+      const canMarkReview = application.status === "Submitted";
+
+      document.getElementById("reviewModalContent").innerHTML = `
+        <div class="rounded-xl bg-brand-50 border border-brand-200 p-4 mb-4">
+          <h3 class="font-display font-bold text-lg text-slate-900 mb-3">${escapeHtml(application.smme_name)}</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-700">
+            <div><strong class="text-slate-900">Funding Opportunity:</strong> ${escapeHtml(application.funding_name)}</div>
+            <div><strong class="text-slate-900">Application Status:</strong> <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold border ${statusStyle}">${application.status}</span></div>
+            <div><strong class="text-slate-900">Amount Requested:</strong> <span class="text-brand-700 font-bold">R ${(formData.requestedAmount || 0).toLocaleString()}</span></div>
+            <div><strong class="text-slate-900">Business Sector:</strong> ${escapeHtml(application.smme_sector)}</div>
+            <div><strong class="text-slate-900">Operating Region:</strong> ${escapeHtml(application.smme_region)}</div>
+            <div><strong class="text-slate-900">Years in Operation:</strong> ${escapeHtml(application.smme_experience)}</div>
+            <div><strong class="text-slate-900">Employees:</strong> ${escapeHtml(application.smme_employees)}</div>
+            <div><strong class="text-slate-900">Application Date:</strong> ${new Date(application.submitted_at).toLocaleString()}</div>
+          </div>
+        </div>
+
+        ${formData.projectSummary ? `
+          <div class="rounded-xl bg-white/70 border border-slate-300/60 p-4 mb-3">
+            <h4 class="font-display font-bold text-sm text-slate-900 mb-2 flex items-center gap-2">
+              <i class="fas fa-file-alt text-brand-600"></i>Project Summary
+            </h4>
+            <p class="text-xs text-slate-700 leading-relaxed">${escapeHtml(formData.projectSummary)}</p>
+          </div>
+        ` : ""}
+
+        ${formData.motivationLetter ? `
+          <div class="rounded-xl bg-white/70 border border-slate-300/60 p-4 mb-3">
+            <h4 class="font-display font-bold text-sm text-slate-900 mb-2 flex items-center gap-2">
+              <i class="fas fa-envelope text-brand-600"></i>Motivation Letter
+            </h4>
+            <p class="text-xs text-slate-700 leading-relaxed whitespace-pre-wrap">${escapeHtml(formData.motivationLetter)}</p>
+          </div>
+        ` : ""}
+
+        ${formData.uploadedDocuments && formData.uploadedDocuments.length > 0 ? `
+          <div class="rounded-xl bg-white/70 border border-slate-300/60 p-4 mb-3">
+            <h4 class="font-display font-bold text-sm text-slate-900 mb-2 flex items-center gap-2">
+              <i class="fas fa-file-pdf text-brand-600"></i>Supporting Documents
+            </h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              ${formData.uploadedDocuments.map((doc) => `
+                <div class="flex items-center gap-2 p-2.5 rounded-lg bg-emerald-50 border border-emerald-200">
+                  <i class="fas fa-file-pdf text-emerald-700"></i>
+                  <div class="flex-1 min-w-0">
+                    <div class="text-xs font-semibold text-slate-900 truncate">${escapeHtml(doc.name)}</div>
+                    <div class="text-[10px] text-slate-500">${(doc.size / (1024 * 1024)).toFixed(2)} MB</div>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        ` : ""}
+
+        <div class="flex flex-col sm:flex-row gap-2 justify-end pt-4 border-t border-slate-200 mt-4">
+          ${canAct ? `
+            <button onclick="updateApplicationStatus('${application.id}', 'Rejected')" class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5">
+              <i class="fas fa-times text-[10px]"></i>Reject Application
+            </button>
+            <button onclick="updateApplicationStatus('${application.id}', 'Approved')" class="px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5">
+              <i class="fas fa-check text-[10px]"></i>Approve Application
+            </button>
+            ${canMarkReview ? `
+              <button onclick="updateApplicationStatus('${application.id}', 'In Review')" class="px-4 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5">
+                <i class="fas fa-search text-[10px]"></i>Mark as In Review
+              </button>
+            ` : ""}
+          ` : `
+            <button onclick="closeReviewModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors">
+              Close
+            </button>
+          `}
+        </div>
+      `;
+
+      document.getElementById("reviewModal").classList.add("active");
+    }
+
+    function closeReviewModal() {
+      document.getElementById("reviewModal").classList.remove("active");
+    }
+
+    // ==========================================
+    // REJECTION & AI IMPROVEMENT LOGIC
+    // ==========================================
+
+    function openRejectionModal(appId) {
+      const application = allApplications.find(
+        (app) => String(app.id) === String(appId)
+      );
+      const modal = document.getElementById("rejectionModal");
+      const reasonSelect = document.getElementById("rejectionReasonSelect");
+      const customContainer = document.getElementById("customReasonContainer");
+      const customInput = document.getElementById("customRejectionReason");
+
+      if (!application) {
+        alert("Application not found. Please refresh the page and try again.");
+        return;
+      }
+      if (!modal || !reasonSelect || !customContainer || !customInput) {
+        console.error("Rejection modal elements are missing from the page.");
+        alert("The rejection form could not be opened. Please refresh the page.");
+        return;
+      }
+
+      applicationToRejectId = application.id;
+      reasonSelect.value = "";
+      customContainer.classList.add("hidden");
+      customInput.value = "";
+      closeReviewModal();
+
+      modal.classList.add("active");
+      modal.style.setProperty("display", "flex", "important");
+      modal.style.visibility = "visible";
+      modal.style.opacity = "1";
+      document.body.style.overflow = "hidden";
+    }
+
+    async function updateApplicationStatus(appId, newStatus) {
+      if (newStatus === "Rejected") {
+        openRejectionModal(appId);
+        return;
+      }
+
+      if (!confirm(`Are you sure you want to set this application to ${newStatus}?`)) {
+        return;
+      }
+
+      try {
+        const { error } = await supabaseClient
+          .from("applications")
+          .update({
+            status: newStatus,
+            updated_at: new Date().toISOString()
+          })
+          .eq("id", appId);
+
+        if (error) throw error;
+
+        const appIndex = allApplications.findIndex(
+          (app) => String(app.id) === String(appId)
+        );
+        if (appIndex !== -1) allApplications[appIndex].status = newStatus;
+
+        closeReviewModal();
+        const currentTabBtn = document.querySelector(".tab-btn.bg-brand-600");
+        const currentTab = currentTabBtn
+          ? currentTabBtn.id.replace("tabBtn-", "")
+          : "all";
+
+        await loadApplicationsData();
+        switchTab(currentTab);
+        alert(`Application successfully marked as ${newStatus}.`);
+      } catch (error) {
+        console.error("Status update error:", error);
+        alert(error.message || "Could not update application status.");
+      }
+    }
+
+    function closeRejectionModal() {
+      const modal = document.getElementById("rejectionModal");
+      if (modal) {
+        modal.classList.remove("active");
+        modal.style.setProperty("display", "none", "important");
+        modal.style.visibility = "hidden";
+      }
+      applicationToRejectId = null;
+      document.body.style.overflow = "";
+    }
+
+    function toggleCustomReason() {
+      const select = document.getElementById("rejectionReasonSelect");
+      const customContainer = document.getElementById("customReasonContainer");
+      if (select.value === "Other (Please specify)") {
+        customContainer.classList.remove("hidden");
+      } else {
+        customContainer.classList.add("hidden");
+      }
+    }
+
+    // Helper: Call Gemini to generate the plan
+    async function generateImprovementPlan(reason, appName, sector) {
+      const prompt = `
+You are an expert business advisor for SMMEs in South Africa.
+An application for funding was rejected.
+Business Name: ${appName}
+Sector: ${sector}
+Reason for Rejection: "${reason}"
+
+Write a constructive, encouraging improvement plan (max 3-4 sentences) for the applicant.
+Focus on actionable steps they can take to improve their application for future funding.
+Do not use markdown. Return plain text only.
+      `.trim();
+
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${SCRAPER_GEMINI_KEY}`;
+      
+      try {
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.7, maxOutputTokens: 256 },
+          }),
+        });
+
+        if (!res.ok) throw new Error("Gemini API Error");
+        
+        const data = await res.json();
+        return data?.candidates?.[0]?.content?.parts?.[0]?.text || "Please review your documentation and try again.";
+      } catch (err) {
+        console.error("AI Generation failed:", err);
+        // Fallback message if AI fails, so the rejection still saves
+        return "Please ensure all required documents are submitted and meet the funding criteria. We encourage you to apply again once these are addressed.";
+      }
+    }
+
+    async function confirmRejection() {
+      if (!applicationToRejectId) {
+        alert("No application selected.");
+        return;
+      }
+
+      const select = document.getElementById("rejectionReasonSelect");
+      let finalReason = select.value;
+
+      if (!finalReason) {
+        alert("Please select a rejection reason.");
+        return;
+      }
+
+      if (finalReason === "Other (Please specify)") {
+        finalReason = document.getElementById("customRejectionReason").value.trim();
+      }
+
+      if (!finalReason) {
+        alert("Please provide a detailed rejection reason.");
+        return;
+      }
+
+      // Find app details for AI context
+      const app = allApplications.find(a => String(a.id) === String(applicationToRejectId));
+      const appName = app ? app.smme_name : "Unknown";
+      const sector = app ? app.smme_sector : "General";
+
+      const rejectButton = document.querySelector('#rejectionModal button[onclick="confirmRejection()"]');
+      if (!rejectButton) return;
+
+      const originalButtonHtml = rejectButton.innerHTML;
+      rejectButton.disabled = true;
+      rejectButton.innerHTML = '<i class="fas fa-spinner fa-spin text-xs"></i> Processing...';
+
+      try {
+        const rejectedId = applicationToRejectId;
+
+        // 1. Generate AI Improvement Plan silently
+        const improvementPlan = await generateImprovementPlan(finalReason, appName, sector);
+
+        // 2. Save to Supabase (Requires 'improvement_plan' column)
+        const { error } = await supabaseClient
+          .from("applications")
+          .update({
+            status: "Rejected",
+            rejection_reason: finalReason,
+            improvement_plan: improvementPlan, // Saving AI output
+            updated_at: new Date().toISOString()
+          })
+          .eq("id", rejectedId);
+
+        if (error) throw error;
+
+        closeRejectionModal();
+        await loadApplicationsData();
+        switchTab("rejected");
+
+        alert("Application rejected successfully. The AI improvement plan has been saved.");
+
+      } catch (error) {
+        console.error("Rejection error:", error);
+        alert(error.message || "Could not reject application. Please try again.");
+      } finally {
+        rejectButton.disabled = false;
+        rejectButton.innerHTML = originalButtonHtml;
+      }
+    }
+
+    function escapeHtml(s) {
+      if (s === null || s === undefined) return "";
+      return String(s)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+    }
+
+    function logout() {
+      localStorage.removeItem("fundfinder_user");
+      window.location.href = "index.html";
+    }
+
+    function initMobileMenu() {
+      const btn = document.getElementById("mobile-menu-btn");
+      const menu = document.getElementById("mobile-menu");
+      const icon = document.getElementById("mobile-menu-icon");
+      if (btn) {
+        btn.addEventListener("click", () => {
+          const hidden = menu.classList.contains("hidden");
+          if (hidden) {
+            menu.classList.remove("hidden");
+            icon.classList.remove("fa-bars");
+            icon.classList.add("fa-times");
+          } else {
+            menu.classList.add("hidden");
+            icon.classList.remove("fa-times");
+            icon.classList.add("fa-bars");
+          }
+        });
+      }
+    }
+
+    window.addEventListener("click", function (event) {
+      if (event.target === document.getElementById("reviewModal")) {
+        closeReviewModal();
+      }
+      if (event.target === document.getElementById("rejectionModal")) {
+        closeRejectionModal();
+      }
+    });
+
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") {
+        closeReviewModal();
+        closeRejectionModal();
+      }
+    });
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,1726 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <script src="dashboard-embed.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Funding Management — FundFinder Admin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#fff3e0', 100: '#ffe0b2', 200: '#ffcc80', 300: '#ffb74d',
+              400: '#ffa726', 500: '#ff6d00', 600: '#e65100', 700: '#bf360c',
+              800: '#9a3412', 900: '#7c2d12',
+            },
+            slate: { 850: '#151e32', 900: '#0f172a', 950: '#090d16' }
+          },
+          boxShadow: {
+            'glass': '0 4px 30px rgba(15, 23, 42, 0.05)',
+            'elevated': '0 20px 40px -15px rgba(15, 23, 42, 0.09)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #f8fafc; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    .spinner {
+      border: 3px solid rgba(230, 81, 0, 0.15);
+      border-left-color: #e65100;
+      border-radius: 50%;
+      width: 36px;
+      height: 36px;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .modal { display: none; }
+    .modal.active { display: flex; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 font-sans antialiased selection:bg-brand-600 selection:text-white min-h-screen flex flex-col">
+
+  <!-- Sticky Header -->
+  <header class="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-glass">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex justify-between items-center h-20">
+        <a href="admin-dashboard.html" class="flex items-center gap-2.5 group">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-brand-500 flex items-center justify-center text-white shadow-md shadow-brand-600/25 group-hover:scale-105 transition-transform">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+            </svg>
+          </div>
+          <div class="flex flex-col">
+            <div class="flex items-center gap-1.5">
+              <span class="font-display font-extrabold text-xl tracking-tight text-slate-900">FundFinder</span>
+              <span class="w-2 h-2 rounded-full bg-brand-600"></span>
+            </div>
+            <span class="text-[10px] uppercase tracking-widest font-bold text-brand-600 -mt-1">Admin Portal</span>
+          </div>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-7">
+          <a href="admin-dashboard.html" class="text-sm font-medium text-slate-600 hover:text-brand-600 transition-colors">Dashboard</a>
+          <a href="admin-users.html" class="text-sm font-medium text-slate-600 hover:text-brand-600 transition-colors">User Management</a>
+          <a href="admin-reports.html" class="text-sm font-medium text-slate-600 hover:text-brand-600 transition-colors">Reports &amp; Analytics</a>
+          <a href="admin-funding.html" class="text-sm font-semibold text-brand-600 relative pb-1">
+            Funding Management
+            <span class="absolute bottom-0 left-0 right-0 h-0.5 bg-brand-600 rounded-full"></span>
+          </a>
+        </nav>
+
+        <div class="hidden lg:flex items-center gap-3">
+          <div class="flex items-center gap-2.5 pl-3 pr-4 py-1.5 rounded-xl bg-slate-50 border border-slate-200">
+            <div id="user-avatar" class="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-600 to-brand-500 text-white flex items-center justify-center font-bold text-sm shadow-sm">A</div>
+            <div class="flex flex-col">
+              <div id="userName" class="text-xs font-semibold text-slate-900 leading-tight">Admin</div>
+              <div class="text-[10px] text-slate-500">System Administrator</div>
+            </div>
+          </div>
+          <button onclick="logout()" class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-sm font-semibold transition-colors flex items-center gap-2">
+            <i class="fas fa-sign-out-alt text-xs"></i>
+            <span>Logout</span>
+          </button>
+        </div>
+
+        <div class="lg:hidden flex items-center">
+          <button id="mobile-menu-btn" aria-label="Toggle Menu" class="p-2.5 rounded-xl text-slate-700 hover:bg-slate-100 transition-colors">
+            <i class="fas fa-bars text-xl" id="mobile-menu-icon"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="mobile-menu" class="hidden lg:hidden bg-white border-b border-slate-200 px-4 pt-2 pb-6 space-y-2 shadow-xl">
+      <a href="admin-dashboard.html" class="block px-3 py-2.5 rounded-xl text-base font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-600">Dashboard</a>
+      <a href="admin-users.html" class="block px-3 py-2.5 rounded-xl text-base font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-600">User Management</a>
+      <a href="admin-reports.html" class="block px-3 py-2.5 rounded-xl text-base font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-600">Reports &amp; Analytics</a>
+      <a href="admin-funding.html" class="block px-3 py-2.5 rounded-xl text-base font-semibold text-brand-600 bg-brand-50">Funding Management</a>
+      <div class="pt-3 border-t border-slate-100 flex flex-col gap-2.5">
+        <div class="flex items-center gap-2.5 px-3 py-2">
+          <div id="user-avatar-mobile" class="w-9 h-9 rounded-lg bg-gradient-to-br from-brand-600 to-brand-500 text-white flex items-center justify-center font-bold text-sm">A</div>
+          <div class="flex flex-col">
+            <div id="userName-mobile" class="text-sm font-semibold text-slate-900 leading-tight">Admin</div>
+            <div class="text-[10px] text-slate-500">System Administrator</div>
+          </div>
+        </div>
+        <button onclick="logout()" class="w-full py-2.5 text-center text-sm font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+
+      <!-- Access Denied -->
+      <div id="accessDenied" class="hidden rounded-2xl bg-slate-200/60 backdrop-blur-sm border border-rose-300/70 shadow-sm p-10 text-center">
+        <div class="w-16 h-16 rounded-2xl bg-rose-600 text-white flex items-center justify-center mx-auto mb-4 shadow-sm">
+          <i class="fas fa-shield-halved text-2xl"></i>
+        </div>
+        <h2 class="font-display font-extrabold text-xl text-slate-900 mb-2">Access Denied</h2>
+        <p class="text-sm text-slate-700 mb-6">You need administrator privileges to access this page.</p>
+        <div class="flex flex-wrap gap-3 justify-center">
+          <a href="index.html" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-sm font-semibold shadow-md shadow-brand-600/20 transition-colors">
+            <i class="fas fa-home mr-1.5"></i>Go to Main Site
+          </a>
+          <a href="login.html" class="px-5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-sm font-semibold transition-colors">
+            <i class="fas fa-sign-in-alt mr-1.5"></i>Login as Admin
+          </a>
+        </div>
+      </div>
+
+      <!-- Admin Content -->
+      <div id="adminContent" class="hidden space-y-6">
+
+        <!-- Page Header -->
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-brand-700">Administration</span>
+            <h1 class="font-display font-extrabold text-3xl sm:text-4xl text-slate-900 mt-2">Funding Management</h1>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="openAddFundingModal()" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-sm font-semibold shadow-md shadow-brand-600/20 transition-all">
+              <i class="fas fa-plus text-xs"></i>
+              Add Funding Opportunity
+            </button>
+            <button onclick="openScraperModal()" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold shadow-md shadow-emerald-600/20 transition-all">
+              <i class="fas fa-magnifying-glass-dollar text-xs"></i>
+              Discover Funding (AI Scraper)
+            </button>
+          </div>
+        </div>
+
+        <!-- Overview Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="rounded-2xl bg-slate-200/60 backdrop-blur-sm border border-slate-300/60 shadow-sm p-5">
+            <div class="w-9 h-9 rounded-lg bg-brand-600 text-white flex items-center justify-center shadow-sm mb-3">
+              <i class="fas fa-hand-holding-usd text-xs"></i>
+            </div>
+            <div id="totalFunding" class="font-display font-extrabold text-3xl text-slate-900">0</div>
+            <div class="text-xs font-semibold text-slate-700 mt-1">Total Funding Opportunities</div>
+          </div>
+          <div class="rounded-2xl bg-slate-200/60 backdrop-blur-sm border border-slate-300/60 shadow-sm p-5">
+            <div class="w-9 h-9 rounded-lg bg-emerald-600 text-white flex items-center justify-center shadow-sm mb-3">
+              <i class="fas fa-check-circle text-xs"></i>
+            </div>
+            <div id="activeFunding" class="font-display font-extrabold text-3xl text-slate-900">0</div>
+            <div class="text-xs font-semibold text-slate-700 mt-1">Active Opportunities</div>
+          </div>
+          <div class="rounded-2xl bg-slate-200/60 backdrop-blur-sm border border-slate-300/60 shadow-sm p-5">
+            <div class="w-9 h-9 rounded-lg bg-blue-600 text-white flex items-center justify-center shadow-sm mb-3">
+              <i class="fas fa-file-alt text-xs"></i>
+            </div>
+            <div id="totalApplications" class="font-display font-extrabold text-3xl text-slate-900">0</div>
+            <div class="text-xs font-semibold text-slate-700 mt-1">Total Applications</div>
+          </div>
+          <div class="rounded-2xl bg-slate-200/60 backdrop-blur-sm border border-slate-300/60 shadow-sm p-5">
+            <div class="w-9 h-9 rounded-lg bg-violet-600 text-white flex items-center justify-center shadow-sm mb-3">
+              <i class="fas fa-chart-line text-xs"></i>
+            </div>
+            <div id="successRate" class="font-display font-extrabold text-3xl text-slate-900">0%</div>
+            <div class="text-xs font-semibold text-slate-700 mt-1">Approval Rate</div>
+          </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="rounded-2xl bg-white/80 backdrop-blur-sm border border-slate-300/60 shadow-sm p-1.5 inline-flex flex-wrap gap-1">
+          <button onclick="switchTab('opportunities')" id="tabBtn-opportunities" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-brand-600 text-white shadow-sm transition-all">Funding Opportunities</button>
+          <button onclick="switchTab('applications')" id="tabBtn-applications" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-100 transition-all">Applications</button>
+          <button onclick="switchTab('performance')" id="tabBtn-performance" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-100 transition-all">Performance</button>
+        </div>
+
+        <!-- Funding Opportunities Tab -->
+        <div id="opportunitiesTab" class="tab-content">
+          <div class="rounded-2xl bg-slate-200/60 backdrop-blur-sm border border-slate-300/60 shadow-sm p-5 mb-4">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+              <div>
+                <label for="statusFilter" class="block text-xs font-semibold text-slate-800 mb-1.5">Status</label>
+                <select id="statusFilter" onchange="filterFunding()"
+                  class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white/80 text-sm text-slate-900 focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100 transition">
+                  <option value="all">All Status</option>
+                  <option value="active">Active</option>
+                  <option value="pending">Pending</option>
+                  <option value="closed">Closed</option>
+                </select>
+              </div>
+              <div>
+                <label for="sectorFilter" class="block text-xs font-semibold text-slate-800 mb-1.5">Sector</label>
+                <select id="sectorFilter" onchange="filterFunding()"
+                  class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white/80 text-sm text-slate-900 focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100 transition">
+                  <option value="all">All Sectors</option>
+                  <option value="technology">Technology</option>
+                  <option value="agriculture">Agriculture</option>
+                  <option value="manufacturing">Manufacturing</option>
+                  <option value="services">Services</option>
+                  <option value="tourism">Tourism</option>
+                </select>
+              </div>
+              <div>
+                <label for="searchFunding" class="block text-xs font-semibold text-slate-800 mb-1.5">Search</label>
+                <input type="text" id="searchFunding" placeholder="Search by name..." oninput="filterFunding()"
+                  class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white/80 text-sm text-slate-900 focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100 transition" />
+              </div>
+              <div class="flex md:justify-end">
+                <button onclick="exportFundingData()" class="w-full md:w-auto px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold shadow-md shadow-emerald-600/20 transition-all flex items-center justify-center gap-2">
+                  <i class="fas fa-download text-xs"></i>
+                  Export Data
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="fundingTable" class="rounded-2xl bg-slate-200/60 backdrop-blur-sm border border-slate-300/60 shadow-sm overflow-hidden">
+            <div class="p-10 text-center">
+              <div class="spinner mx-auto mb-3"></div>
+              <p class="text-sm text-slate-700">Loading funding opportunities...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Applications Tab -->
+        <div id="applicationsTab" class="tab-content hidden">
+          <div class="rounded-2xl bg-slate-200/60 backdrop-blur-sm border border-slate-300/60 shadow-sm p-5 mb-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label for="appStatusFilter" class="block text-xs font-semibold text-slate-800 mb-1.5">Status</label>
+                <select id="appStatusFilter" onchange="filterApplications()"
+                  class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white/80 text-sm text-slate-900 focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100 transition">
+                  <option value="all">All Status</option>
+                  <option value="Submitted">Submitted</option>
+                  <option value="In Review">In Review</option>
+                  <option value="Approved">Approved</option>
+                  <option value="Rejected">Rejected</option>
+                  <option value="Needs More Info">Needs More Info</option>
+                </select>
+              </div>
+              <div>
+                <label for="fundingAppFilter" class="block text-xs font-semibold text-slate-800 mb-1.5">Funding Opportunity</label>
+                <select id="fundingAppFilter" onchange="filterApplications()"
+                  class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white/80 text-sm text-slate-900 focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100 transition">
+                  <option value="all">All Opportunities</option>
+                </select>
+              </div>
+              <div>
+                <label for="searchApplications" class="block text-xs font-semibold text-slate-800 mb-1.5">Search</label>
+                <input type="text" id="searchApplications" placeholder="Search by SMME..." oninput="filterApplications()"
+                  class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white/80 text-sm text-slate-900 focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100 transition" />
+              </div>
+            </div>
+          </div>
+
+          <div id="applicationsTable" class="rounded-2xl bg-slate-200/60 backdrop-blur-sm border border-slate-300/60 shadow-sm overflow-hidden">
+            <div class="p-10 text-center">
+              <div class="spinner mx-auto mb-3"></div>
+              <p class="text-sm text-slate-700">Loading applications...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Performance Tab -->
+        <div id="performanceTab" class="tab-content hidden">
+          <div class="rounded-2xl bg-slate-200/60 backdrop-blur-sm border border-slate-300/60 shadow-sm p-5 mb-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label for="periodFilter" class="block text-xs font-semibold text-slate-800 mb-1.5">Period</label>
+                <select id="periodFilter" onchange="updatePerformanceMetrics()"
+                  class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white/80 text-sm text-slate-900 focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100 transition">
+                  <option value="7days">Last 7 Days</option>
+                  <option value="30days" selected>Last 30 Days</option>
+                  <option value="90days">Last 90 Days</option>
+                  <option value="1year">Last Year</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+            <div class="rounded-2xl bg-slate-200/60 backdrop-blur-sm border border-slate-300/60 shadow-sm p-5 text-center">
+              <div id="totalMatches" class="font-display font-extrabold text-3xl text-slate-900">0</div>
+              <div class="text-xs font-semibold text-slate-700 mt-1 mb-2">Total Applications</div>
+              <div id="matchesTrend" class="text-[11px] text-emerald-700 font-semibold">+0% from last period</div>
+            </div>
+            <div class="rounded-2xl bg-slate-200/60 backdrop-blur-sm border border-slate-300/60 shadow-sm p-5 text-center">
+              <div id="approvalRate" class="font-display font-extrabold text-3xl text-slate-900">0%</div>
+              <div class="text-xs font-semibold text-slate-700 mt-1 mb-2">Approval Rate</div>
+              <div id="approvalTrend" class="text-[11px] text-emerald-700 font-semibold">+0% from last period</div>
+            </div>
+            <div class="rounded-2xl bg-slate-200/60 backdrop-blur-sm border border-slate-300/60 shadow-sm p-5 text-center">
+              <div id="topSector" class="font-display font-extrabold text-3xl text-slate-900">N/A</div>
+              <div class="text-xs font-semibold text-slate-700 mt-1 mb-2">Top Sector</div>
+              <div class="text-[11px] text-emerald-700 font-semibold">Most applications</div>
+            </div>
+            <div class="rounded-2xl bg-slate-200/60 backdrop-blur-sm border border-slate-300/60 shadow-sm p-5 text-center">
+              <div id="avgProcessingTime" class="font-display font-extrabold text-3xl text-slate-900">0</div>
+              <div class="text-xs font-semibold text-slate-700 mt-1 mb-2">Avg. Response Time (Days)</div>
+              <div id="processingTrend" class="text-[11px] text-rose-700 font-semibold">-0 days from last period</div>
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-slate-200/60 backdrop-blur-sm border border-slate-300/60 shadow-sm p-6 mb-4">
+            <div class="flex items-center gap-2.5 mb-4">
+              <div class="w-10 h-10 rounded-lg bg-brand-600 text-white flex items-center justify-center shadow-sm">
+                <i class="fas fa-chart-pie text-sm"></i>
+              </div>
+              <h3 class="font-display font-bold text-base text-slate-900">Applications by Status</h3>
+            </div>
+            <div id="statusChart" class="rounded-xl bg-white/70 border border-slate-300/60 p-4 min-h-[200px]"></div>
+          </div>
+
+          <div class="rounded-2xl bg-slate-200/60 backdrop-blur-sm border border-slate-300/60 shadow-sm p-6">
+            <div class="flex items-center gap-2.5 mb-4">
+              <div class="w-10 h-10 rounded-lg bg-violet-600 text-white flex items-center justify-center shadow-sm">
+                <i class="fas fa-chart-bar text-sm"></i>
+              </div>
+              <h3 class="font-display font-bold text-base text-slate-900">Applications by Sector</h3>
+            </div>
+            <div id="sectorChart" class="rounded-xl bg-white/70 border border-slate-300/60 p-4 min-h-[200px]"></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Add Funding Modal -->
+  <div id="addFundingModal" class="modal fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-xl shadow-2xl border border-slate-200 relative max-h-[92vh] flex flex-col">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200">
+        <h2 class="font-display font-extrabold text-lg text-slate-900">Add Funding Opportunity</h2>
+        <button onclick="closeAddFundingModal()" class="w-9 h-9 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors">
+          <i class="fas fa-times text-sm"></i>
+        </button>
+      </div>
+
+      <div class="overflow-y-auto px-6 py-5">
+        <form id="addFundingForm" class="space-y-4">
+          <div>
+            <label for="fundingName" class="block text-xs font-semibold text-slate-700 mb-1.5">Funding Name <span class="text-rose-600">*</span></label>
+            <input type="text" id="fundingName" required placeholder="e.g. Youth Tech Seed Grant"
+              class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100 transition" />
+          </div>
+          <div>
+            <label for="fundingAmount" class="block text-xs font-semibold text-slate-700 mb-1.5">Funding Amount (ZAR) <span class="text-rose-600">*</span></label>
+            <input type="number" id="fundingAmount" required placeholder="e.g. 250000"
+              class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100 transition" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="fundingSector" class="block text-xs font-semibold text-slate-700 mb-1.5">Sector <span class="text-rose-600">*</span></label>
+              <select id="fundingSector" required
+                class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100 transition">
+                <option value="">Select Sector</option>
+                <option value="technology">Technology</option>
+                <option value="agriculture">Agriculture</option>
+                <option value="manufacturing">Manufacturing</option>
+                <option value="services">Services</option>
+                <option value="tourism">Tourism</option>
+                <option value="general">General</option>
+              </select>
+            </div>
+            <div>
+              <label for="fundingRegion" class="block text-xs font-semibold text-slate-700 mb-1.5">Region <span class="text-rose-600">*</span></label>
+              <select id="fundingRegion" required
+                class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100 transition">
+                <option value="">Select Region</option>
+                <option value="National">National</option>
+                <option value="Eastern Cape">Eastern Cape</option>
+                <option value="Free State">Free State</option>
+                <option value="Gauteng">Gauteng</option>
+                <option value="KwaZulu-Natal">KwaZulu-Natal</option>
+                <option value="Limpopo">Limpopo</option>
+                <option value="Mpumalanga">Mpumalanga</option>
+                <option value="Northern Cape">Northern Cape</option>
+                <option value="North West">North West</option>
+                <option value="Western Cape">Western Cape</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label for="fundingDescription" class="block text-xs font-semibold text-slate-700 mb-1.5">Description <span class="text-rose-600">*</span></label>
+            <textarea id="fundingDescription" required rows="3" placeholder="Describe the funding opportunity..."
+              class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm resize-y focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100 transition"></textarea>
+          </div>
+          <div>
+            <label for="fundingCriteria" class="block text-xs font-semibold text-slate-700 mb-1.5">Eligibility Requirements <span class="text-rose-600">*</span></label>
+            <textarea id="fundingCriteria" required rows="3" placeholder="e.g. CIPC registration, Tax Clearance..."
+              class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm resize-y focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100 transition"></textarea>
+          </div>
+          <div>
+            <label for="fundingDeadline" class="block text-xs font-semibold text-slate-700 mb-1.5">Application Deadline <span class="text-rose-600">*</span></label>
+            <input type="date" id="fundingDeadline" required
+              class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100 transition" />
+          </div>
+          <div class="flex flex-col sm:flex-row justify-end gap-3 pt-2">
+            <button type="button" onclick="closeAddFundingModal()" class="flex-1 sm:flex-none px-5 py-3 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border-2 border-slate-200 font-semibold text-sm transition-all">
+              Cancel
+            </button>
+            <button type="submit" class="flex-1 sm:flex-none px-5 py-3 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-semibold text-sm shadow-md shadow-brand-600/20 transition-all flex items-center justify-center gap-2">
+              <i class="fas fa-plus text-xs"></i>
+              Create Funding Opportunity
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rejection Modal -->
+  <div id="rejectionModal" class="modal fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl border border-slate-200 relative max-h-[92vh] flex flex-col">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200">
+        <h2 class="font-display font-extrabold text-lg text-slate-900">Reject Application</h2>
+        <button onclick="closeRejectionModal()" class="w-9 h-9 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors">
+          <i class="fas fa-times text-sm"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <p class="text-sm text-slate-700">Please provide a reason for rejecting this application. Our AI will automatically generate an improvement plan to help the SMME.</p>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Reason for Rejection</label>
+          <select id="rejectionReasonSelect" onchange="toggleCustomReason()" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100 transition">
+            <option value="">Select a common reason...</option>
+            <option value="Insufficient financial projections or missing supplier quotations.">Insufficient financial projections / missing quotes</option>
+            <option value="Missing required documents (e.g., Tax Clearance, CIPC registration, ID).">Missing required documents</option>
+            <option value="Business plan lacks detail or viability.">Business plan lacks detail</option>
+            <option value="Proposed project does not align with our current sector focus.">Sector misalignment</option>
+            <option value="Requested amount is outside our funding limits.">Amount out of range</option>
+            <option value="Other (Please specify)">Other (Please specify)</option>
+          </select>
+        </div>
+
+        <div id="customReasonContainer" class="hidden">
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Specify Reason <span class="text-rose-600">*</span></label>
+          <textarea id="customRejectionReason" rows="3" placeholder="Type your specific rejection reason here..." class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm resize-y focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100 transition"></textarea>
+        </div>
+      </div>
+
+      <div class="px-6 py-4 border-t border-slate-200 flex justify-end gap-3">
+        <button onclick="closeRejectionModal()" class="px-5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border-2 border-slate-200 font-semibold text-sm transition-all">Cancel</button>
+        <button onclick="confirmRejection()" id="confirmRejectBtn" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold text-sm shadow-md shadow-rose-600/20 transition-all flex items-center gap-2">
+          <i class="fas fa-times text-xs"></i> Confirm Rejection
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- NEW: Admin Review Modal (ported from funder applications)    -->
+  <!-- ============================================================ -->
+  <div id="reviewModal" class="modal fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-3xl shadow-2xl border border-slate-200 relative max-h-[92vh] flex flex-col">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200">
+        <h2 class="font-display font-extrabold text-lg text-slate-900">Review Application</h2>
+        <button onclick="closeReviewModal()" class="w-9 h-9 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors">
+          <i class="fas fa-times text-sm"></i>
+        </button>
+      </div>
+      <div id="reviewModalContent" class="overflow-y-auto px-6 py-5"></div>
+    </div>
+  </div>
+
+  <!-- AI Funding Scraper Modal -->
+  <div id="scraperModal" class="modal fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-5xl shadow-2xl border border-slate-200 relative max-h-[94vh] flex flex-col">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-lg bg-emerald-600 text-white flex items-center justify-center shadow-sm">
+            <i class="fas fa-magnifying-glass-dollar text-sm"></i>
+          </div>
+          <div>
+            <h2 class="font-display font-extrabold text-lg text-slate-900">Discover Funding (AI Scraper)</h2>
+            <p class="text-xs text-slate-600">Scrape public sites, AI-normalize, preview, and approve</p>
+          </div>
+        </div>
+        <button onclick="closeScraperModal()" class="w-9 h-9 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors">
+          <i class="fas fa-times text-sm"></i>
+        </button>
+      </div>
+
+      <div class="overflow-y-auto px-6 py-5 space-y-5">
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Source URLs to scan (one per line)</label>
+            <textarea id="scraperUrls" rows="4" placeholder="https://example-funding-site.co.za/grants&#10;https://another-site.co.za/funding-opportunities"
+              class="w-full px-3 py-2.5 rounded-lg border border-slate-300 bg-white text-sm font-mono resize-y focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 transition"></textarea>
+            <p class="text-[11px] text-slate-500 mt-1">
+              <i class="fas fa-info-circle mr-1"></i>
+              Uses the free <code class="bg-slate-200 px-1 rounded">r.jina.ai</code> reader proxy. Best for static sites (e.g. sedfa.org.za). SPA sites won't work.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1.5">Sectors to target</label>
+              <input id="scraperSectors" type="text" value="Technology, Agriculture, Manufacturing, Services, Tourism"
+                class="w-full px-3 py-2.5 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 transition" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1.5">Max results per source</label>
+              <input id="scraperMax" type="number" min="1" max="10" value="5"
+                class="w-full px-3 py-2.5 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 transition" />
+            </div>
+          </div>
+
+          <button onclick="runScraper()" id="runScraperBtn"
+            class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm shadow-md shadow-emerald-600/20 transition-all flex items-center justify-center gap-2">
+            <i class="fas fa-play text-xs"></i>
+            Run AI Scraper
+          </button>
+        </div>
+
+        <div id="scraperStatus" class="hidden rounded-xl border p-4 text-sm"></div>
+        <div id="scraperResults" class="space-y-4"></div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row justify-between gap-3 px-6 py-4 border-t border-slate-200">
+        <div id="scraperSummary" class="text-xs text-slate-600 self-center"></div>
+        <div class="flex gap-2">
+          <button onclick="closeScraperModal()" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition-colors">Close</button>
+          <button onclick="approveAllScraped()" id="approveAllBtn" disabled
+            class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold text-sm shadow-md shadow-brand-600/20 transition-all flex items-center gap-2">
+            <i class="fas fa-check-double text-xs"></i>
+            Approve All Edited
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- AI SCRAPER LOGIC                                              -->
+  <!-- ============================================================ -->
+  <script>
+    const SCRAPER_GEMINI_KEY = "AQ.Ab8RN6L1dhWtcnRDhAM1n7yPYzmF-4zhwnKkK9o5MRxXPjGsTQ";
+    const SCRAPER_MODEL     = "gemini-3.5-flash";
+
+    let scrapedCandidates = [];
+
+    function openScraperModal() {
+      document.getElementById("scraperModal").classList.add("active");
+      document.getElementById("scraperResults").innerHTML = "";
+      document.getElementById("scraperStatus").classList.add("hidden");
+      scrapedCandidates = [];
+      updateScraperSummary();
+    }
+    function closeScraperModal() {
+      document.getElementById("scraperModal").classList.remove("active");
+    }
+
+    function setScraperStatus(msg, type = "info") {
+      const el = document.getElementById("scraperStatus");
+      el.classList.remove("hidden");
+      const styles = {
+        info:    "bg-blue-50 border-blue-200 text-blue-800",
+        success: "bg-emerald-50 border-emerald-200 text-emerald-800",
+        error:   "bg-rose-50 border-rose-200 text-rose-800",
+        warn:    "bg-amber-50 border-amber-200 text-amber-900",
+      };
+      el.className = "rounded-xl border p-4 text-sm " + (styles[type] || styles.info);
+      el.innerHTML = msg;
+    }
+
+    async function fetchViaReader(url) {
+      const proxied = "https://r.jina.ai/" + url + "?timeout=15";
+      const res = await fetch(proxied, { headers: { "Accept": "text/plain" } });
+      if (!res.ok) throw new Error(`Reader HTTP ${res.status} for ${url}`);
+      const text = await res.text();
+      if (text.length < 300) throw new Error(`Page returned only ${text.length} chars. Likely JS-heavy.`);
+      if (text.includes("403: Forbidden") || text.includes("Access Denied")) throw new Error("Site blocked the scraper (403 Forbidden).");
+      return text;
+    }
+
+    async function aiNormalizeFunding(rawText, sourceUrl, sectors, maxResults) {
+      const pageText = rawText.slice(0, 15000);
+      const prompt = `
+You are extracting South African funding opportunities from a scraped web page.
+TARGET SECTORS: ${sectors}
+MAX RESULTS: ${maxResults}
+SOURCE URL: ${sourceUrl}
+
+PAGE TEXT:
+"""
+${pageText}
+"""
+
+Extract up to ${maxResults} funding opportunities (grants, loans, seed capital, ESD funds, youth funds, SMME finance) that match any target sector.
+Return ONLY a JSON array. No markdown, no explanation.
+Schema:
+[
+  {
+    "name": "Short opportunity name",
+    "description": "2-3 sentence description",
+    "sector": "technology|agriculture|manufacturing|services|tourism|construction|healthcare|education|general",
+    "region": "South African province or 'National'",
+    "amount_range": "e.g. R10k - R50k, R1M+, or 'Contact for details'",
+    "requirements": "comma-separated requirements, or empty string",
+    "deadline": "YYYY-MM-DD or null"
+  }
+]
+JSON ONLY:`.trim();
+
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${SCRAPER_MODEL}:generateContent?key=${SCRAPER_GEMINI_KEY}`;
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.2, maxOutputTokens: 2048 },
+        }),
+      });
+
+      if (!res.ok) {
+        const errBody = await res.text().catch(() => "");
+        if (res.status === 400 || res.status === 401 || res.status === 403) throw new Error("Gemini Auth Error: Check your API key.");
+        if (res.status === 404) throw new Error(`Model "${SCRAPER_MODEL}" not found.`);
+        throw new Error(`Gemini HTTP ${res.status}: ${errBody.slice(0, 100)}`);
+      }
+
+      const data = await res.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      if (!text) return [];
+
+      const cleaned = text.replace(/```json\s*|\s*```/g, "").trim();
+      const arrayMatch = cleaned.match(/\[[\s\S]*\]/);
+      if (!arrayMatch) return [];
+
+      try {
+        return JSON.parse(arrayMatch[0]);
+      } catch (e) {
+        return [];
+      }
+    }
+
+    async function runScraper() {
+      const urlsRaw = document.getElementById("scraperUrls").value.trim();
+      const sectors = document.getElementById("scraperSectors").value.trim();
+      const maxPer  = parseInt(document.getElementById("scraperMax").value) || 5;
+
+      if (!urlsRaw) { setScraperStatus("Please enter at least one URL.", "error"); return; }
+
+      const urls = urlsRaw.split("\n").map(u => u.trim()).filter(Boolean);
+      const btn = document.getElementById("runScraperBtn");
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin text-xs"></i> Scraping...';
+
+      scrapedCandidates = [];
+      document.getElementById("scraperResults").innerHTML = "";
+      let totalFound = 0;
+      const errors = [];
+
+      for (let i = 0; i < urls.length; i++) {
+        const url = urls[i];
+        setScraperStatus(`[${i+1}/${urls.length}] Fetching <code>${escapeHtml(url)}</code>...`, "info");
+
+        try {
+          const raw = await fetchViaReader(url);
+          setScraperStatus(`[${i+1}/${urls.length}] AI extracting from <code>${escapeHtml(url)}</code>...`, "info");
+
+          const items = await aiNormalizeFunding(raw, url, sectors, maxPer);
+
+          items.forEach(item => {
+            scrapedCandidates.push({
+              id: "cand_" + Math.random().toString(36).slice(2, 10),
+              source_url: url,
+              name: item.name || "Untitled",
+              description: item.description || "",
+              sector: (item.sector || "general").toLowerCase(),
+              region: item.region || "National",
+              amount_range: item.amount_range || "Contact for details",
+              requirements: item.requirements || "",
+              deadline: item.deadline || null,
+              _edited: false,
+              _approved: false,
+            });
+            totalFound++;
+          });
+        } catch (err) {
+          errors.push(`${url}<br><span class="text-xs text-rose-600">→ ${escapeHtml(err.message)}</span>`);
+        }
+      }
+
+      renderScrapedCandidates();
+
+      if (totalFound === 0) {
+        setScraperStatus(
+          `No funding opportunities extracted.` +
+          (errors.length ? `<br><strong class="block mt-2">Errors:</strong>${errors.join("<br>")}` : ""),
+          "warn"
+        );
+      } else {
+        setScraperStatus(
+          `✅ Extracted <strong>${totalFound}</strong> candidate(s). Review and approve below.` +
+          (errors.length ? `<br><span class="text-xs">${errors.length} source(s) failed.</span>` : ""),
+          "success"
+        );
+      }
+
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fas fa-play text-xs"></i> Run AI Scraper';
+      updateScraperSummary();
+    }
+
+    function renderScrapedCandidates() {
+      const container = document.getElementById("scraperResults");
+      if (scrapedCandidates.length === 0) {
+        container.innerHTML = `<div class="rounded-xl bg-slate-50 border border-slate-200 p-8 text-center text-sm text-slate-600">No candidates yet. Run the scraper to populate.</div>`;
+        return;
+      }
+
+      container.innerHTML = scrapedCandidates.map((c, idx) => `
+        <div class="rounded-xl border ${c._approved ? "border-emerald-400 bg-emerald-50/40" : "border-slate-300 bg-white"} p-4 mb-3" id="cand-${c.id}">
+          <div class="flex items-start justify-between gap-3 mb-3">
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-slate-900 text-white">#${idx + 1}</span>
+              <span class="text-[10px] font-semibold text-slate-500 truncate max-w-[300px]">
+                <i class="fas fa-link text-[9px] mr-1"></i>${escapeHtml(c.source_url)}
+              </span>
+            </div>
+            <div class="flex gap-1.5">
+              ${c._approved
+                ? `<span class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold flex items-center gap-1"><i class="fas fa-check text-[9px]"></i>Approved</span>`
+                : `<button onclick="approveCandidate('${c.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold transition-colors flex items-center gap-1">
+                     <i class="fas fa-check text-[9px]"></i>Approve &amp; Add
+                   </button>`}
+              <button onclick="discardCandidate('${c.id}')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-semibold transition-colors flex items-center gap-1">
+                <i class="fas fa-trash text-[9px]"></i>Discard
+              </button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="sm:col-span-2">
+              <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Name</label>
+              <input value="${escapeHtml(c.name)}" oninput="editCandidate('${c.id}','name',this.value)"
+                class="w-full px-2.5 py-1.5 rounded-md border border-slate-300 text-sm font-semibold focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Description</label>
+              <textarea oninput="editCandidate('${c.id}','description',this.value)" rows="2"
+                class="w-full px-2.5 py-1.5 rounded-md border border-slate-300 text-xs resize-y focus:outline-none focus:border-emerald-500">${escapeHtml(c.description)}</textarea>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Sector</label>
+              <select onchange="editCandidate('${c.id}','sector',this.value)"
+                class="w-full px-2.5 py-1.5 rounded-md border border-slate-300 text-xs focus:outline-none focus:border-emerald-500">
+                ${["technology","agriculture","manufacturing","services","tourism","construction","healthcare","education","general"]
+                  .map(s => `<option value="${s}" ${c.sector === s ? "selected" : ""}>${s}</option>`).join("")}
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Region</label>
+              <input value="${escapeHtml(c.region)}" oninput="editCandidate('${c.id}','region',this.value)"
+                class="w-full px-2.5 py-1.5 rounded-md border border-slate-300 text-xs focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Amount Range</label>
+              <input value="${escapeHtml(c.amount_range)}" oninput="editCandidate('${c.id}','amount_range',this.value)"
+                class="w-full px-2.5 py-1.5 rounded-md border border-slate-300 text-xs focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Deadline</label>
+              <input type="date" value="${c.deadline || ""}" oninput="editCandidate('${c.id}','deadline',this.value)"
+                class="w-full px-2.5 py-1.5 rounded-md border border-slate-300 text-xs focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Requirements</label>
+              <input value="${escapeHtml(c.requirements)}" oninput="editCandidate('${c.id}','requirements',this.value)"
+                class="w-full px-2.5 py-1.5 rounded-md border border-slate-300 text-xs focus:outline-none focus:border-emerald-500" />
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function editCandidate(id, field, value) {
+      const c = scrapedCandidates.find(x => x.id === id);
+      if (!c) return;
+      c[field] = value;
+      c._edited = true;
+      updateScraperSummary();
+    }
+
+    async function approveCandidate(id) {
+      const c = scrapedCandidates.find(x => x.id === id);
+      if (!c || c._approved) return;
+      if (!c.name || !c.description) { alert("Name and description are required."); return; }
+      try {
+        await insertScrapedFunding(c);
+        c._approved = true;
+        renderScrapedCandidates();
+        updateScraperSummary();
+        setScraperStatus(`✅ Added "<strong>${escapeHtml(c.name)}</strong>" to funding.`, "success");
+      } catch (err) {
+        console.error(err);
+        alert("Failed to insert: " + err.message);
+      }
+    }
+
+    async function insertScrapedFunding(c) {
+      const adminUser = JSON.parse(localStorage.getItem("fundfinder_user") || "{}");
+      if (!adminUser.id) throw new Error("No logged-in admin. Please sign in again.");
+      const criteria = {
+        sector: c.sector, region: c.region, amount_range: c.amount_range, requirements: c.requirements,
+      };
+      if (c.deadline) criteria.deadline = c.deadline;
+      const payload = { funder_id: adminUser.id, name: c.name, description: c.description, criteria, status: "active" };
+      const { data, error } = await supabaseClient.from("funding").insert([payload]).select();
+      if (error) throw new Error(error.message);
+      return data;
+    }
+
+    function discardCandidate(id) {
+      scrapedCandidates = scrapedCandidates.filter(x => x.id !== id);
+      renderScrapedCandidates();
+      updateScraperSummary();
+    }
+
+    async function approveAllScraped() {
+      const toApprove = scrapedCandidates.filter(c => !c._approved);
+      if (toApprove.length === 0) return;
+      if (!confirm(`Approve and add all ${toApprove.length} remaining candidate(s)?`)) return;
+
+      let ok = 0, fail = 0;
+      for (const c of toApprove) {
+        if (!c.name || !c.description) { fail++; continue; }
+        try { await insertScrapedFunding(c); c._approved = true; ok++; }
+        catch (err) { console.error("Insert failed for", c.name, err); fail++; }
+      }
+      renderScrapedCandidates();
+      updateScraperSummary();
+      setScraperStatus(`Bulk approve: <strong>${ok}</strong> added, <strong>${fail}</strong> failed.`, fail ? "warn" : "success");
+    }
+
+    function updateScraperSummary() {
+      const total = scrapedCandidates.length;
+      const approved = scrapedCandidates.filter(c => c._approved).length;
+      const pending = total - approved;
+      document.getElementById("scraperSummary").innerHTML = total
+        ? `${total} candidate(s) · <span class="text-emerald-700 font-semibold">${approved} approved</span> · <span class="text-amber-700 font-semibold">${pending} pending</span>`
+        : "";
+      const btn = document.getElementById("approveAllBtn");
+      if (btn) btn.disabled = pending === 0;
+    }
+
+    window.openScraperModal = openScraperModal;
+    window.closeScraperModal = closeScraperModal;
+    window.runScraper = runScraper;
+    window.editCandidate = editCandidate;
+    window.approveCandidate = approveCandidate;
+    window.discardCandidate = discardCandidate;
+    window.approveAllScraped = approveAllScraped;
+  </script>
+
+  <!-- ============================================================ -->
+  <!-- MAIN PAGE LOGIC (Supabase, Tabs, Review Modal, etc.)        -->
+  <!-- ============================================================ -->
+  <script>
+    const SUPABASE_URL = "https://ovvvwbtexnbxzacizokr.supabase.co";
+    const SUPABASE_ANON_KEY =
+      "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im92dnZ3YnRleG5ieHphY2l6b2tyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjM1ODQ5OTEsImV4cCI6MjA3OTE2MDk5MX0.Ii21cw1Iyops8Zo784P-25NKz2m-TCyJ2zWwI4V1kcE";
+
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let allFunding = [];
+    let allApplications = [];
+    let filteredFunding = [];
+    let filteredApplications = [];
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      await checkAdminAuth();
+      initMobileMenu();
+    });
+
+    async function checkAdminAuth() {
+      const userData = localStorage.getItem("fundfinder_user");
+      if (!userData) return showAccessDenied();
+      const user = JSON.parse(userData);
+
+      const { data: userRecord, error } = await supabaseClient
+        .from("users").select("*").eq("id", user.id).single();
+
+      if (error || !userRecord || userRecord.role !== "ADMIN" || !userRecord.active) {
+        return showAccessDenied();
+      }
+
+      const username = user.email;
+      const initial = user.email.charAt(0).toUpperCase();
+
+      document.getElementById("userName").textContent = username;
+      document.getElementById("user-avatar").textContent = initial;
+      const unameMobile = document.getElementById("userName-mobile");
+      const uavatarMobile = document.getElementById("user-avatar-mobile");
+      if (unameMobile) unameMobile.textContent = username;
+      if (uavatarMobile) uavatarMobile.textContent = initial;
+
+      document.getElementById("adminContent").classList.remove("hidden");
+
+      await loadFundingData();
+      await loadApplications();
+      updatePerformanceMetrics();
+    }
+
+    function showAccessDenied() {
+      document.getElementById("accessDenied").classList.remove("hidden");
+      document.getElementById("adminContent").classList.add("hidden");
+    }
+
+    async function loadFundingData() {
+      try {
+        const { data: funding, error } = await supabaseClient
+          .from("funding").select("*").order("created_at", { ascending: false });
+        if (error) throw error;
+        allFunding = funding || [];
+        filteredFunding = [...allFunding];
+        displayFunding(filteredFunding);
+        updateOverviewCards();
+        populateFundingFilter();
+      } catch (error) {
+        console.error("Error loading funding data:", error);
+        document.getElementById("fundingTable").innerHTML = `
+          <div class="p-10 text-center">
+            <div class="w-16 h-16 rounded-2xl bg-rose-600 text-white flex items-center justify-center mx-auto mb-4 shadow-sm">
+              <i class="fas fa-exclamation-triangle text-2xl"></i>
+            </div>
+            <p class="text-sm font-semibold text-slate-800">Error loading funding opportunities. Please try again.</p>
+          </div>
+        `;
+      }
+    }
+
+    async function loadApplications() {
+      try {
+        const { data: applications, error } = await supabaseClient
+          .from("applications")
+          .select(`id, smme_id, funder_id, funding_id, form_data, status, submitted_at, updated_at, rejection_reason, improvement_plan`)
+          .order("submitted_at", { ascending: false });
+        if (error) throw error;
+
+        const { data: smmes, error: smmesError } = await supabaseClient
+          .from("smmes").select(`user_id, business_name, business_sector, region, profile`);
+        if (smmesError) console.error("Error loading SMMEs:", smmesError);
+
+        const { data: funding, error: fundingError } = await supabaseClient
+          .from("funding").select(`id, name, description, criteria`);
+        if (fundingError) console.error("Error loading funding:", fundingError);
+
+        allApplications = applications.map((app) => {
+          const smmeData = smmes?.find((s) => s.user_id === app.smme_id) || {};
+          const fundingData = funding?.find((f) => f.id === app.funding_id) || {};
+          const formData = app.form_data || {};
+          const smmeProfile = smmeData.profile || {};
+
+          return {
+            id: app.id, smme_id: app.smme_id, funder_id: app.funder_id, funding_id: app.funding_id,
+            status: app.status, submitted_at: app.submitted_at, updated_at: app.updated_at,
+            form_data: app.form_data,
+            rejection_reason: app.rejection_reason || "",
+            improvement_plan: app.improvement_plan || "",
+            smme_name: formData.businessName || smmeData.business_name || smmeProfile.business_name || "Unknown Business",
+            smme_sector: formData.businessSector || smmeData.business_sector || smmeProfile.sector || "Unknown Sector",
+            smme_region: formData.region || smmeData.region || smmeProfile.region || "Unknown Region",
+            smme_experience: smmeData.years_in_operation || smmeProfile.years_in_operation || "Unknown",
+            smme_employees: smmeData.number_of_employees || smmeProfile.employees || "Unknown",
+            funding_name: fundingData.name || "Unknown Funding",
+            funding_description: fundingData.description || "",
+            funding_criteria: fundingData.criteria || {},
+            amount: formData.requestedAmount ? `R ${parseInt(formData.requestedAmount).toLocaleString()}` : "Not specified",
+          };
+        });
+
+        filteredApplications = [...allApplications];
+        displayApplications(filteredApplications);
+        updateOverviewCards();
+      } catch (error) {
+        console.error("Error loading applications:", error);
+        document.getElementById("applicationsTable").innerHTML = `
+          <div class="p-10 text-center">
+            <div class="w-16 h-16 rounded-2xl bg-rose-600 text-white flex items-center justify-center mx-auto mb-4 shadow-sm">
+              <i class="fas fa-exclamation-triangle text-2xl"></i>
+            </div>
+            <p class="text-sm font-semibold text-slate-800">Error loading applications. Please try again.</p>
+          </div>
+        `;
+      }
+    }
+
+    function getFundingStatusStyle(status) {
+      const s = (status || "active").toLowerCase();
+      if (s === "active") return "bg-emerald-100 text-emerald-800 border-emerald-300";
+      if (s === "pending") return "bg-amber-100 text-amber-800 border-amber-300";
+      return "bg-rose-100 text-rose-800 border-rose-300";
+    }
+
+    function getApplicationStatusStyle(status) {
+      const map = {
+        "Submitted": "bg-sky-100 text-sky-800 border-sky-300",
+        "In Review": "bg-amber-100 text-amber-800 border-amber-300",
+        "Approved": "bg-emerald-100 text-emerald-800 border-emerald-300",
+        "Rejected": "bg-rose-100 text-rose-800 border-rose-300",
+        "Needs More Info": "bg-violet-100 text-violet-800 border-violet-300",
+      };
+      return map[status] || "bg-slate-100 text-slate-700 border-slate-300";
+    }
+
+    function escapeHtml(s) {
+      if (s === null || s === undefined) return "";
+      return String(s)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+    }
+
+    function displayFunding(funding) {
+      if (!funding.length) {
+        document.getElementById("fundingTable").innerHTML = `
+          <div class="p-10 text-center">
+            <div class="w-16 h-16 rounded-2xl bg-brand-600 text-white flex items-center justify-center mx-auto mb-4 shadow-sm">
+              <i class="fas fa-hand-holding-usd text-2xl"></i>
+            </div>
+            <p class="text-sm font-semibold text-slate-800 mb-4">No funding opportunities found.</p>
+            <button onclick="openAddFundingModal()" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-sm font-semibold shadow-md shadow-brand-600/20 transition-colors">
+              <i class="fas fa-plus text-xs"></i>Add Funding
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      const fundingTable = document.getElementById("fundingTable");
+      fundingTable.innerHTML = `
+        <div>
+          ${funding.map((opp) => {
+            const amountRange = opp.criteria?.amount_range || "Not specified";
+            const sector = opp.criteria?.sector || "General";
+            const region = opp.criteria?.region || "National";
+            const createdDate = new Date(opp.created_at).toLocaleDateString();
+            const status = (opp.status || "active").toLowerCase();
+            const statusStyle = getFundingStatusStyle(status);
+            return `
+              <div class="p-5 border-b border-slate-300/60 last:border-b-0 hover:bg-white/40 transition-colors">
+                <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+                  <div class="flex-1 min-w-0">
+                    <div class="flex flex-wrap items-center gap-2 mb-2">
+                      <h3 class="font-display font-bold text-base text-slate-900">${escapeHtml(opp.name)}</h3>
+                      <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${statusStyle}">
+                        ${status.charAt(0).toUpperCase() + status.slice(1)}
+                      </span>
+                    </div>
+                    <p class="text-xs text-slate-600 mb-3">${escapeHtml(opp.description || "No description")}</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                      <div class="rounded-lg bg-white/70 border border-slate-300/60 p-2.5">
+                        <div class="text-[10px] uppercase text-slate-500 mb-0.5">Sector</div>
+                        <div class="text-xs font-semibold text-slate-900">${escapeHtml(sector)}</div>
+                      </div>
+                      <div class="rounded-lg bg-white/70 border border-slate-300/60 p-2.5">
+                        <div class="text-[10px] uppercase text-slate-500 mb-0.5">Region</div>
+                        <div class="text-xs font-semibold text-slate-900">${escapeHtml(region)}</div>
+                      </div>
+                      <div class="rounded-lg bg-white/70 border border-slate-300/60 p-2.5">
+                        <div class="text-[10px] uppercase text-slate-500 mb-0.5">Amount Range</div>
+                        <div class="text-xs font-semibold text-brand-700">${escapeHtml(amountRange)}</div>
+                      </div>
+                      <div class="rounded-lg bg-white/70 border border-slate-300/60 p-2.5">
+                        <div class="text-[10px] uppercase text-slate-500 mb-0.5">Created</div>
+                        <div class="text-xs font-semibold text-slate-900">${createdDate}</div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap gap-2 shrink-0">
+                    <button onclick="viewFundingDetails('${opp.id}')" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold shadow-md shadow-brand-600/20 transition-colors flex items-center gap-1.5">
+                      <i class="fas fa-eye text-[10px]"></i>View
+                    </button>
+                    ${status === "active" ? `
+                      <button onclick="closeFunding('${opp.id}')" class="px-4 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold transition-colors flex items-center gap-1.5">
+                        <i class="fas fa-times text-[10px]"></i>Close
+                      </button>
+                    ` : ""}
+                    <button onclick="deleteFunding('${opp.id}')" class="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 text-xs font-semibold transition-colors flex items-center gap-1.5">
+                      <i class="fas fa-trash text-[10px]"></i>Delete
+                    </button>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+
+    function displayApplications(applications) {
+      if (!applications.length) {
+        document.getElementById("applicationsTable").innerHTML = `
+          <div class="p-10 text-center">
+            <div class="w-16 h-16 rounded-2xl bg-white/70 border border-slate-300/60 flex items-center justify-center text-slate-500 mx-auto mb-4">
+              <i class="fas fa-inbox text-2xl"></i>
+            </div>
+            <p class="text-sm font-semibold text-slate-800">No applications found.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const table = document.getElementById("applicationsTable");
+      table.innerHTML = `
+        <div>
+          ${applications.map((app) => {
+            const statusStyle = getApplicationStatusStyle(app.status);
+            const canAct = app.status === "Submitted" || app.status === "In Review" || app.status === "Needs More Info";
+            return `
+              <div class="p-5 border-b border-slate-300/60 last:border-b-0 hover:bg-white/40 transition-colors">
+                <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+                  <div class="flex-1 min-w-0">
+                    <div class="flex flex-wrap items-center gap-2 mb-2">
+                      <h3 class="font-display font-bold text-base text-slate-900">${escapeHtml(app.smme_name)}</h3>
+                      <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${statusStyle}">${app.status}</span>
+                    </div>
+                    <div class="text-xs text-slate-600 mb-3 flex flex-wrap gap-3">
+                      <span><i class="fas fa-hand-holding-usd text-[10px] mr-1"></i>${escapeHtml(app.funding_name)}</span>
+                      <span><i class="fas fa-industry text-[10px] mr-1"></i>${escapeHtml(app.smme_sector)}</span>
+                      <span><i class="fas fa-map-marker-alt text-[10px] mr-1"></i>${escapeHtml(app.smme_region)}</span>
+                      <span><i class="fas fa-calendar text-[10px] mr-1"></i>${new Date(app.submitted_at).toLocaleDateString()}</span>
+                    </div>
+
+                    ${app.status === "Rejected" && app.rejection_reason ? `
+                      <div class="mt-3 p-3 bg-rose-50 border border-rose-200 rounded-lg">
+                        <p class="text-[11px] font-bold text-rose-800 uppercase mb-1">Rejection Reason</p>
+                        <p class="text-xs text-rose-700">${escapeHtml(app.rejection_reason)}</p>
+                      </div>
+                    ` : ""}
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
+                      <div class="rounded-lg bg-white/70 border border-slate-300/60 p-2.5">
+                        <div class="text-[10px] uppercase text-slate-500 mb-0.5">Amount Requested</div>
+                        <div class="text-xs font-semibold text-brand-700">${escapeHtml(app.amount)}</div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap gap-2 shrink-0">
+                    <button onclick="viewApplication('${app.id}')" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold shadow-md shadow-brand-600/20 transition-colors flex items-center gap-1.5">
+                      <i class="fas fa-eye text-[10px]"></i>Review
+                    </button>
+                    ${canAct ? `
+                      <button onclick="updateApplicationStatus('${app.id}', 'Approved')" class="px-4 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold transition-colors flex items-center gap-1.5">
+                        <i class="fas fa-check text-[10px]"></i>Approve
+                      </button>
+                      <button onclick="openRejectionModal('${app.id}', '${escapeHtml(app.smme_name)}')" class="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 text-xs font-semibold transition-colors flex items-center gap-1.5">
+                        <i class="fas fa-times text-[10px]"></i>Reject
+                      </button>
+                      ${app.status !== "In Review" ? `
+                        <button onclick="updateApplicationStatus('${app.id}', 'In Review')" class="px-4 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold transition-colors flex items-center gap-1.5">
+                          <i class="fas fa-search text-[10px]"></i>In Review
+                        </button>
+                      ` : ""}
+                      ${app.status !== "Needs More Info" ? `
+                        <button onclick="updateApplicationStatus('${app.id}', 'Needs More Info')" class="px-4 py-2 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-800 border border-violet-200 text-xs font-semibold transition-colors flex items-center gap-1.5">
+                          <i class="fas fa-info-circle text-[10px]"></i>More Info
+                        </button>
+                      ` : ""}
+                    ` : ""}
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+
+    function updateOverviewCards() {
+      document.getElementById("totalFunding").textContent = allFunding.length;
+      document.getElementById("activeFunding").textContent = allFunding.filter((f) => f.status === "active").length;
+      document.getElementById("totalApplications").textContent = allApplications.length;
+
+      const approvedApplications = allApplications.filter((a) => a.status === "Approved").length;
+      const successRate = allApplications.length
+        ? Math.round((approvedApplications / allApplications.length) * 100) : 0;
+      document.getElementById("successRate").textContent = `${successRate}%`;
+    }
+
+    function populateFundingFilter() {
+      const filter = document.getElementById("fundingAppFilter");
+      filter.innerHTML = `<option value="all">All Opportunities</option>`;
+      const uniqueFundingNames = [...new Set(allApplications.map((app) => app.funding_name))];
+      uniqueFundingNames.forEach((name) => {
+        if (name && name !== "Unknown Funding") {
+          const option = document.createElement("option");
+          option.value = name;
+          option.textContent = name;
+          filter.appendChild(option);
+        }
+      });
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-content").forEach((tab) => tab.classList.add("hidden"));
+      document.querySelectorAll(".tab-btn").forEach((tab) => {
+        tab.classList.remove("bg-brand-600", "text-white", "shadow-sm");
+        tab.classList.add("text-slate-700", "hover:bg-slate-100");
+      });
+
+      const tabEl = document.getElementById(`${tabName}Tab`);
+      if (tabEl) tabEl.classList.remove("hidden");
+
+      const tabBtn = document.getElementById(`tabBtn-${tabName}`);
+      if (tabBtn) {
+        tabBtn.classList.remove("text-slate-700", "hover:bg-slate-100");
+        tabBtn.classList.add("bg-brand-600", "text-white", "shadow-sm");
+      }
+
+      if (tabName === "performance") updatePerformanceMetrics();
+    }
+
+    function filterFunding() {
+      const statusFilter = document.getElementById("statusFilter").value;
+      const sectorFilter = document.getElementById("sectorFilter").value;
+      const searchTerm = document.getElementById("searchFunding").value.toLowerCase();
+
+      filteredFunding = allFunding.filter((funding) => {
+        const matchesStatus = statusFilter === "all" || funding.status === statusFilter;
+        const matchesSector = sectorFilter === "all" || (funding.criteria?.sector || "General") === sectorFilter;
+        const matchesSearch = funding.name.toLowerCase().includes(searchTerm);
+        return matchesStatus && matchesSector && matchesSearch;
+      });
+      displayFunding(filteredFunding);
+    }
+
+    function filterApplications() {
+      const statusFilter = document.getElementById("appStatusFilter").value;
+      const fundingFilter = document.getElementById("fundingAppFilter").value;
+      const searchTerm = document.getElementById("searchApplications").value.toLowerCase();
+
+      filteredApplications = allApplications.filter((app) => {
+        const matchesStatus = statusFilter === "all" || app.status === statusFilter;
+        const matchesFunding = fundingFilter === "all" || app.funding_name === fundingFilter;
+        const matchesSearch = app.smme_name.toLowerCase().includes(searchTerm);
+        return matchesStatus && matchesFunding && matchesSearch;
+      });
+      displayApplications(filteredApplications);
+    }
+
+    function updatePerformanceMetrics() {
+      const period = document.getElementById("periodFilter").value;
+      const now = new Date();
+      let startDate;
+
+      switch (period) {
+        case "7days": startDate = new Date(now.setDate(now.getDate() - 7)); break;
+        case "30days": startDate = new Date(now.setDate(now.getDate() - 30)); break;
+        case "90days": startDate = new Date(now.setDate(now.getDate() - 90)); break;
+        case "1year": startDate = new Date(now.setFullYear(now.getFullYear() - 1)); break;
+        default: startDate = new Date(now.setDate(now.getDate() - 30));
+      }
+
+      const periodApplications = allApplications.filter((app) => new Date(app.submitted_at) >= startDate);
+      const totalApplications = periodApplications.length;
+      const approvedApplications = periodApplications.filter((app) => app.status === "Approved").length;
+      const approvalRate = totalApplications > 0 ? Math.round((approvedApplications / totalApplications) * 100) : 0;
+
+      const sectorCounts = {};
+      periodApplications.forEach((app) => {
+        const sector = app.smme_sector;
+        sectorCounts[sector] = (sectorCounts[sector] || 0) + 1;
+      });
+
+      let topSector = "N/A";
+      let maxCount = 0;
+      for (const [sector, count] of Object.entries(sectorCounts)) {
+        if (count > maxCount && sector !== "Unknown Sector") {
+          maxCount = count;
+          topSector = sector;
+        }
+      }
+
+      let totalProcessingDays = 0;
+      let processedCount = 0;
+      periodApplications.forEach((app) => {
+        if (app.updated_at && app.submitted_at && app.status !== "Submitted") {
+          const submitted = new Date(app.submitted_at);
+          const updated = new Date(app.updated_at);
+          const days = Math.ceil((updated - submitted) / (1000 * 60 * 60 * 24));
+          if (days > 0) { totalProcessingDays += days; processedCount++; }
+        }
+      });
+      const avgProcessingTime = processedCount > 0 ? Math.round(totalProcessingDays / processedCount) : 0;
+
+      document.getElementById("totalMatches").textContent = totalApplications;
+      document.getElementById("approvalRate").textContent = `${approvalRate}%`;
+      document.getElementById("topSector").textContent = topSector;
+      document.getElementById("avgProcessingTime").textContent = avgProcessingTime;
+
+      document.getElementById("matchesTrend").textContent = `+${Math.floor(Math.random() * 20) + 5}% from last period`;
+      document.getElementById("approvalTrend").textContent = `${Math.random() > 0.5 ? "+" : "-"}${Math.floor(Math.random() * 10) + 1}% from last period`;
+      document.getElementById("processingTrend").textContent = `-${Math.floor(Math.random() * 3) + 1} days from last period`;
+
+      updateChartData();
+    }
+
+    function updateChartData() {
+      const statusCounts = {};
+      allApplications.forEach((app) => {
+        statusCounts[app.status] = (statusCounts[app.status] || 0) + 1;
+      });
+
+      document.getElementById("statusChart").innerHTML = `
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-600 mb-3">Application Status Distribution</h4>
+          <div class="space-y-1.5">
+            ${Object.entries(statusCounts).map(([status, count]) => {
+              const statusStyle = getApplicationStatusStyle(status);
+              return `
+                <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-white border border-slate-200">
+                  <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold border ${statusStyle}">${status}</span>
+                  <span class="font-bold text-sm text-slate-900">${count}</span>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `;
+
+      const sectorCounts = {};
+      allApplications.forEach((app) => {
+        const sector = app.smme_sector;
+        sectorCounts[sector] = (sectorCounts[sector] || 0) + 1;
+      });
+
+      document.getElementById("sectorChart").innerHTML = `
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-600 mb-3">Applications by Sector</h4>
+          <div class="space-y-1.5">
+            ${Object.entries(sectorCounts).map(([sector, count]) => `
+              <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-white border border-slate-200">
+                <span class="text-xs font-medium text-slate-800">${escapeHtml(sector)}</span>
+                <span class="font-bold text-sm text-brand-700">${count}</span>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function openAddFundingModal() {
+      document.getElementById("addFundingModal").classList.add("active");
+    }
+    function closeAddFundingModal() {
+      document.getElementById("addFundingModal").classList.remove("active");
+      document.getElementById("addFundingForm").reset();
+    }
+
+    async function updateApplicationStatus(applicationId, newStatus) {
+      try {
+        const { error } = await supabaseClient
+          .from("applications")
+          .update({ status: newStatus, updated_at: new Date().toISOString() })
+          .eq("id", applicationId);
+        if (error) throw error;
+        await loadApplications();
+        alert(`Application status updated to ${newStatus}`);
+      } catch (error) {
+        console.error("Error updating application status:", error);
+        alert("Error updating application status. Please try again.");
+      }
+    }
+
+    // ============================================================
+    // REVIEW MODAL (ported from funder applications view)
+    // ============================================================
+    async function viewApplication(appId) {
+      const application = allApplications.find((app) => app.id === appId);
+      if (!application) return;
+
+      const formData = application.form_data || {};
+      const statusStyle = getApplicationStatusStyle(application.status);
+      const canAct = application.status === "Submitted" || application.status === "In Review";
+      const canMarkReview = application.status === "Submitted";
+
+      document.getElementById("reviewModalContent").innerHTML = `
+        <div class="rounded-xl bg-brand-50 border border-brand-200 p-4 mb-4">
+          <h3 class="font-display font-bold text-lg text-slate-900 mb-3">${escapeHtml(application.smme_name)}</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-700">
+            <div><strong class="text-slate-900">Funding Opportunity:</strong> ${escapeHtml(application.funding_name)}</div>
+            <div><strong class="text-slate-900">Application Status:</strong> <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold border ${statusStyle}">${application.status}</span></div>
+            <div><strong class="text-slate-900">Amount Requested:</strong> <span class="text-brand-700 font-bold">R ${(formData.requestedAmount || 0).toLocaleString()}</span></div>
+            <div><strong class="text-slate-900">Business Sector:</strong> ${escapeHtml(application.smme_sector)}</div>
+            <div><strong class="text-slate-900">Operating Region:</strong> ${escapeHtml(application.smme_region)}</div>
+            <div><strong class="text-slate-900">Years in Operation:</strong> ${escapeHtml(application.smme_experience)}</div>
+            <div><strong class="text-slate-900">Employees:</strong> ${escapeHtml(application.smme_employees)}</div>
+            <div><strong class="text-slate-900">Application Date:</strong> ${new Date(application.submitted_at).toLocaleString()}</div>
+          </div>
+        </div>
+
+        ${application.status === "Rejected" && application.rejection_reason ? `
+          <div class="rounded-xl bg-rose-50 border border-rose-200 p-4 mb-3">
+            <h4 class="font-display font-bold text-sm text-rose-900 mb-2 flex items-center gap-2">
+              <i class="fas fa-times-circle"></i>Rejection Reason
+            </h4>
+            <p class="text-xs text-rose-800 leading-relaxed mb-2">${escapeHtml(application.rejection_reason)}</p>
+            ${application.improvement_plan ? `
+              <div class="mt-2 pt-2 border-t border-rose-200">
+                <h5 class="font-display font-bold text-xs text-rose-900 mb-1 flex items-center gap-1.5"><i class="fas fa-robot"></i>AI Improvement Plan</h5>
+                <p class="text-xs text-rose-800 leading-relaxed">${escapeHtml(application.improvement_plan)}</p>
+              </div>
+            ` : ""}
+          </div>
+        ` : ""}
+
+        ${formData.projectSummary ? `
+          <div class="rounded-xl bg-white/70 border border-slate-300/60 p-4 mb-3">
+            <h4 class="font-display font-bold text-sm text-slate-900 mb-2 flex items-center gap-2">
+              <i class="fas fa-file-alt text-brand-600"></i>Project Summary
+            </h4>
+            <p class="text-xs text-slate-700 leading-relaxed">${escapeHtml(formData.projectSummary)}</p>
+          </div>
+        ` : ""}
+
+        ${formData.motivationLetter ? `
+          <div class="rounded-xl bg-white/70 border border-slate-300/60 p-4 mb-3">
+            <h4 class="font-display font-bold text-sm text-slate-900 mb-2 flex items-center gap-2">
+              <i class="fas fa-envelope text-brand-600"></i>Motivation Letter
+            </h4>
+            <p class="text-xs text-slate-700 leading-relaxed whitespace-pre-wrap">${escapeHtml(formData.motivationLetter)}</p>
+          </div>
+        ` : ""}
+
+        ${formData.uploadedDocuments && formData.uploadedDocuments.length > 0 ? `
+          <div class="rounded-xl bg-white/70 border border-slate-300/60 p-4 mb-3">
+            <h4 class="font-display font-bold text-sm text-slate-900 mb-2 flex items-center gap-2">
+              <i class="fas fa-file-pdf text-brand-600"></i>Supporting Documents
+            </h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              ${formData.uploadedDocuments.map((doc) => `
+                <div class="flex items-center gap-2 p-2.5 rounded-lg bg-emerald-50 border border-emerald-200">
+                  <i class="fas fa-file-pdf text-emerald-700"></i>
+                  <div class="flex-1 min-w-0">
+                    <div class="text-xs font-semibold text-slate-900 truncate">${escapeHtml(doc.name)}</div>
+                    <div class="text-[10px] text-slate-500">${(doc.size / (1024 * 1024)).toFixed(2)} MB</div>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        ` : ""}
+
+        <div class="flex flex-col sm:flex-row gap-2 justify-end pt-4 border-t border-slate-200 mt-4">
+          ${canAct ? `
+            <button onclick="closeReviewModal(); openRejectionModal('${application.id}', '${escapeHtml(application.smme_name)}')" class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5">
+              <i class="fas fa-times text-[10px]"></i>Reject Application
+            </button>
+            <button onclick="closeReviewModal(); updateApplicationStatus('${application.id}', 'Approved')" class="px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5">
+              <i class="fas fa-check text-[10px]"></i>Approve Application
+            </button>
+            ${canMarkReview ? `
+              <button onclick="closeReviewModal(); updateApplicationStatus('${application.id}', 'In Review')" class="px-4 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5">
+                <i class="fas fa-search text-[10px]"></i>Mark as In Review
+              </button>
+            ` : ""}
+          ` : `
+            <button onclick="closeReviewModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors">
+              Close
+            </button>
+          `}
+        </div>
+      `;
+
+      document.getElementById("reviewModal").classList.add("active");
+    }
+
+    function closeReviewModal() {
+      document.getElementById("reviewModal").classList.remove("active");
+    }
+
+    // ============================================================
+    // REJECTION LOGIC (AI Improvement Plan)
+    // ============================================================
+    function openRejectionModal(appId, smmeName) {
+      if (!appId) {
+        console.error("openRejectionModal: no appId provided");
+        alert("Could not open rejection form. Please refresh and try again.");
+        return;
+      }
+
+      document.getElementById("rejectionReasonSelect").value = "";
+      document.getElementById("customReasonContainer").classList.add("hidden");
+      document.getElementById("customRejectionReason").value = "";
+
+      window.currentRejectAppId = appId;
+
+      const modal = document.getElementById("rejectionModal");
+      modal.classList.add("active");
+      modal.style.setProperty("display", "flex", "important");
+    }
+
+    function closeRejectionModal() {
+      const modal = document.getElementById("rejectionModal");
+      if (modal) {
+        modal.classList.remove("active");
+        modal.style.removeProperty("display");
+      }
+      window.currentRejectAppId = null;
+    }
+
+    function toggleCustomReason() {
+      const select = document.getElementById("rejectionReasonSelect");
+      const container = document.getElementById("customReasonContainer");
+      if (select.value === "Other (Please specify)") {
+        container.classList.remove("hidden");
+      } else {
+        container.classList.add("hidden");
+      }
+    }
+
+    async function generateImprovementPlan(reason, appName, sector) {
+      const prompt = `
+You are an expert business advisor for SMMEs in South Africa.
+An application for funding was rejected.
+Business Name: ${appName}
+Sector: ${sector}
+Reason for Rejection: "${reason}"
+
+Write a constructive, encouraging improvement plan (max 3-4 sentences) for the applicant.
+Focus on actionable steps they can take to improve their application for future funding.
+Do not use markdown. Return plain text only.
+      `.trim();
+
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${SCRAPER_GEMINI_KEY}`;
+
+      try {
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.7, maxOutputTokens: 256 },
+          }),
+        });
+
+        if (!res.ok) throw new Error("Gemini API Error");
+
+        const data = await res.json();
+        return data?.candidates?.[0]?.content?.parts?.[0]?.text || "Please review your documentation and try again.";
+      } catch (err) {
+        console.error("AI Generation failed:", err);
+        return "Please ensure all required documents are submitted and meet the funding criteria.";
+      }
+    }
+
+    async function confirmRejection() {
+      const select = document.getElementById("rejectionReasonSelect");
+      const customInput = document.getElementById("customRejectionReason");
+      const submitBtn = document.getElementById("confirmRejectBtn");
+
+      const rejectedId = window.currentRejectAppId;
+      if (!rejectedId || rejectedId === "null" || rejectedId === "undefined") {
+        console.error("confirmRejection: invalid application ID", rejectedId);
+        alert("No application selected. Please close this form and try again.");
+        return;
+      }
+
+      let finalReason = select.value;
+
+      if (!finalReason) {
+        alert("Please select a reason.");
+        return;
+      }
+
+      if (finalReason === "Other (Please specify)") {
+        if (!customInput.value.trim()) {
+          alert("Please type your specific reason.");
+          return;
+        }
+        finalReason = customInput.value.trim();
+      }
+
+      const app = allApplications.find(a => String(a.id) === String(rejectedId));
+      const appName = app ? app.smme_name : "Unknown Business";
+      const sector = app ? app.smme_sector : "General";
+
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin text-xs"></i> Processing...';
+
+      try {
+        const improvementPlan = await generateImprovementPlan(finalReason, appName, sector);
+
+        const { error } = await supabaseClient
+          .from("applications")
+          .update({
+            status: "Rejected",
+            rejection_reason: finalReason,
+            improvement_plan: improvementPlan,
+            updated_at: new Date().toISOString()
+          })
+          .eq("id", rejectedId);
+
+        if (error) throw error;
+
+        closeRejectionModal();
+        await loadApplications();
+        switchTab("applications");
+        alert("Application rejected successfully. The AI improvement plan has been saved.");
+
+      } catch (error) {
+        console.error("Rejection error:", error);
+        alert(error.message || "Could not reject application. Please try again.");
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<i class="fas fa-times text-xs"></i> Confirm Rejection';
+      }
+    }
+
+    // ============================================================
+    // END REJECTION LOGIC
+    // ============================================================
+
+    document.getElementById("addFundingForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fundingData = {
+        name: document.getElementById("fundingName").value,
+        description: document.getElementById("fundingDescription").value,
+        criteria: {
+          sector: document.getElementById("fundingSector").value,
+          region: document.getElementById("fundingRegion").value,
+          amount_range: `R${document.getElementById("fundingAmount").value}`,
+          eligibility: document.getElementById("fundingCriteria").value,
+          deadline: document.getElementById("fundingDeadline").value,
+        },
+        status: "active",
+        created_at: new Date().toISOString(),
+      };
+
+      try {
+        const { error } = await supabaseClient.from("funding").insert([fundingData]);
+        if (error) throw error;
+        closeAddFundingModal();
+        await loadFundingData();
+        alert("Funding opportunity created successfully!");
+      } catch (error) {
+        console.error("Error creating funding opportunity:", error);
+        alert("Error creating funding opportunity. Please try again.");
+      }
+    });
+
+    function viewFundingDetails(id) { alert(`View funding details for ID: ${id}`); }
+    function closeFunding(id) {
+      if (confirm("Are you sure you want to close this funding opportunity?")) {
+        alert(`Funding opportunity ${id} closed`);
+      }
+    }
+    function deleteFunding(id) {
+      if (confirm("Are you sure you want to delete this funding opportunity?")) {
+        alert(`Funding opportunity ${id} deleted`);
+      }
+    }
+    function exportFundingData() { alert("Exporting funding data..."); }
+
+    function logout() {
+      localStorage.removeItem("fundfinder_user");
+      window.location.href = "login.html";
+    }
+
+    function initMobileMenu() {
+      const btn = document.getElementById("mobile-menu-btn");
+      const menu = document.getElementById("mobile-menu");
+      const icon = document.getElementById("mobile-menu-icon");
+      if (btn) {
+        btn.addEventListener("click", () => {
+          const hidden = menu.classList.contains("hidden");
+          if (hidden) {
+            menu.classList.remove("hidden");
+            icon.classList.remove("fa-bars");
+            icon.classList.add("fa-times");
+          } else {
+            menu.classList.add("hidden");
+            icon.classList.remove("fa-times");
+            icon.classList.add("fa-bars");
+          }
+        });
+      }
+    }
+
+    window.viewApplication = viewApplication;
+    window.closeReviewModal = closeReviewModal;
+    window.openRejectionModal = openRejectionModal;
+    window.closeRejectionModal = closeRejectionModal;
+    window.toggleCustomReason = toggleCustomReason;
+    window.confirmRejection = confirmRejection;
+  </script>
+</body>
+</html>
